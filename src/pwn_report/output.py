@@ -13,18 +13,15 @@ import zlib
 import tempfile
 import unicodedata
 from pathlib import Path, PurePosixPath
-from urllib.parse import unquote, quote
+from urllib.parse import unquote
 
 from . import __version__
 from .report import READ_BYTES, UNSAFE_CATEGORIES, ReportError, _file_sha, _members, _open, build_model, shown
+from .htmlpage import check_html, render_html
 from .validate import validate_model
+from .wording import LEFT_OUT, PRIVACY_NOTE, link_path
 
 GENERATOR_VERSION = __version__
-# what the report never reads, and what it keeps as it was; the README quotes it word for word
-PRIVACY_NOTE = (
-    "It never reads `creds.toml`, `lists/`, `targets/*/creds/` or `tooldata/`. "
-    "`notes.md` and every copied file are as they were and can hold passwords; keep this report private."
-)
 _LINK = re.compile(r"(?<!\\)\[[^\]\n]*(?<!\\)\]\(([^)\s]+)\)")
 # what starts a numbered list: up to nine digits, a . or a ), then a space or the end of the line
 _LIST_NUMBER = re.compile(r"^([0-9]{1,9})([.)])(?= |$)")
@@ -121,18 +118,8 @@ def _md_text(value: str) -> str:
     return value
 
 
-def _md_link(path: str) -> str:
-    return quote(path, safe="/", encoding="utf-8", errors="strict")
-
-
-# what report.md says for each reason report.json records; the codes stay in report.json
-_LEFT_OUT = {
-    "default-exclude-loot": "loot is indexed only unless a selection includes it",
-    "default-exclude-recording": "recordings are indexed only unless a selection includes them",
-    "default-exclude-files": "files/ is indexed only unless a selection includes it",
-    "default-exclude-upload": "upload/ is indexed only unless a selection includes it",
-    "selection-exclude": "the selection leaves it out",
-}
+_md_link = link_path
+_LEFT_OUT = LEFT_OUT
 
 
 def _file_line(output: dict) -> str:
@@ -344,6 +331,12 @@ def _copy_member(
         raise ReportError(f"{label} checksum changed before evidence copying")
 
 
+def _head(path: Path, limit: int) -> bytes:
+    """The first `limit` bytes of a staged copy."""
+    with path.open("rb") as copy:
+        return copy.read(limit)
+
+
 def _checksum_bytes(files: dict[str, bytes], copied: set[str], stage: Path) -> bytes:
     rows = []
     for path in sorted(set(files) | copied):
@@ -352,8 +345,9 @@ def _checksum_bytes(files: dict[str, bytes], copied: set[str], stage: Path) -> b
     return "".join(rows).encode("utf-8")
 
 
-def _required_bytes(files: dict[str, bytes], copied_sizes: dict[str, int]) -> int:
-    output_paths = set(files) | set(copied_sizes)
+def _required_bytes(files: dict[str, bytes], copied_sizes: dict[str, int], later: tuple[str, ...] = ()) -> int:
+    # `later` are files written once the copies are in, counted here only by their SHA256SUMS row
+    output_paths = set(files) | set(copied_sizes) | set(later)
     checksum_size = sum(64 + 2 + len(path.encode("utf-8")) + 1 for path in output_paths)
     return sum(map(len, files.values())) + sum(copied_sizes.values()) + checksum_size
 
@@ -402,6 +396,7 @@ def _validate_staging(
         if _file_sha(copied_path) != expected_hash:
             raise ReportError(f"staged asset {relative} has the wrong checksum")
     _validate_links(stage, files["report.md"])
+    check_html(stage, files["report.html"])
     sums = _output_path(stage, "SHA256SUMS").read_bytes().decode("utf-8")
     rows = sums[:-1].split("\n") if sums.endswith("\n") else sums.split("\n")
     if not sums.endswith("\n") or len(rows) != len(expected) - 1:
@@ -454,13 +449,13 @@ def _build_report(archive: Path, output: Path, selection: Path | None, placed: l
         copied_sizes[model["notes"]["report_path"]] = model["notes"]["size"]
 
     problem = _unwritable(
-        sorted(set(files) | set(copied) | {"SHA256SUMS"}),
+        sorted(set(files) | set(copied) | {"SHA256SUMS", "report.html"}),
         windows=os.name == "nt",
         folds_case=os.name == "nt" or sys.platform == "darwin",
     )
     if problem is not None:
         raise ReportError(problem)
-    required = _required_bytes(files, copied_sizes)
+    required = _required_bytes(files, copied_sizes, later=("report.html",))
     free = shutil.disk_usage(output.parent).free
     if required > free:
         raise ReportError(f"insufficient free space: {required} bytes required, {free} available")
@@ -489,6 +484,13 @@ def _build_report(archive: Path, output: Path, selection: Path | None, placed: l
                     sha256=expected_hash,
                     label=source_path,
                 )
+        # the page shows the copies, so it is rendered from them, and its own size checked, once they are in
+        page = render_html(model, lambda relative, limit: _head(_output_path(stage, relative), limit))
+        free = shutil.disk_usage(output.parent).free
+        if len(page) > free:
+            raise ReportError(f"insufficient free space: {len(page)} bytes required for report.html, {free} available")
+        _output_path(stage, "report.html").write_bytes(page)
+        files["report.html"] = page
         _output_path(stage, "SHA256SUMS").write_bytes(_checksum_bytes(files, set(copied), stage))
         _validate_staging(stage, model, files, copied, sha_by_path)
         if _file_sha(archive) != model["source"]["archive"]["sha256"]:

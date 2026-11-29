@@ -42,6 +42,7 @@ def test_forbidden_unlisted_origins_are_never_opened(tmp_path, monkeypatch):
     for forbidden in ("creds.toml", "lists/passwords.txt", "unlisted.txt"):
         assert not any(name.endswith("/" + forbidden) for name in opened), forbidden
     files = _tree_bytes(destination)
+    assert "report.html" in files
     assert all(b"CRED-ROOT-CANARY" not in data for data in files.values())
     assert all(b"LIST-CONTENT-CANARY" not in data for data in files.values())
     assert all(b"UNLISTED-CONTENT-CANARY" not in data for data in files.values())

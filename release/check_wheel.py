@@ -14,7 +14,7 @@ from pathlib import Path
 PACKAGE = "pwn_report"
 ENTRY_POINT = "pwn-report = pwn_report.cli:main"
 # the modules the wheel must hold; anything else under pwn_report/ is a surprise too
-MODULES = ("__init__.py", "__main__.py", "cli.py", "output.py", "report.py", "validate.py")
+MODULES = ("__init__.py", "__main__.py", "cli.py", "htmlpage.py", "output.py", "report.py", "validate.py", "wording.py")
 
 
 def problems(wheel: Path, version: str) -> list[str]:

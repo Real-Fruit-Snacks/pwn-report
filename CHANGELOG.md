@@ -2,6 +2,7 @@
 
 ## v0.1.2 (unreleased)
 
+- Every report has `report.html` beside `report.md`: the same report as a page, to read a box back in a browser. Screenshots are shown as pictures, each copied scan or exploit is in a fold-out with its first 256 KiB, up to 16 MiB of text in all, and the notes are shown as typed. It has no script and loads nothing from the network, and every string from the archive is text. A copy a browser would run, such as an `.html`, `.svg`, `.xml` or `.pdf` file or one that starts with `<`, is not linked: its text is shown and its path given. The page is checked before it is placed, it is listed in `SHA256SUMS`, and the same archive gives the same bytes.
 - Dependabot raises the workflows' action pins: once a month it opens one pull request for every action with a newer release. It watches the actions only.
 
 ## v0.1.1

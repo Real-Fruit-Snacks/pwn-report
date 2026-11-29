@@ -103,7 +103,8 @@ def test_h06_h08_a01_a02_selected_output_notes_links_and_checksums(tmp_path):
         for item in model["evidence"]
         if item["output"]["copied"]
     }
-    expected = {"report.md", "report.json", "report.toml", "SHA256SUMS", "evidence/notes.md"} | copied_evidence
+    expected = {"report.md", "report.json", "report.toml", "report.html", "SHA256SUMS", "evidence/notes.md"}
+    expected |= copied_evidence
     assert set(files) == expected
     assert "evidence/targets/dc01/scans/nmap.txt" not in files
     assert "evidence/targets/dc01/loot/SAM.bak" in files
@@ -246,7 +247,8 @@ def test_free_space_boundary_passes_at_equality_and_fails_one_byte_short(tmp_pat
     selection = _make_selection(tmp_path)
     reference = tmp_path / "reference.report"
     build_report(fixture.path, reference, selection)
-    required = sum(len(data) for data in _tree_bytes(reference).values())
+    # the first check counts every file but report.html, whose size is known only once the copies are in
+    required = sum(len(data) for data in _tree_bytes(reference).values()) - len((reference / "report.html").read_bytes())
 
     equal = tmp_path / "equal.report"
     monkeypatch.setattr(
@@ -268,3 +270,29 @@ def test_free_space_boundary_passes_at_equality_and_fails_one_byte_short(tmp_pat
         build_report(fixture.path, short, selection)
     assert not short.exists()
     assert not list(tmp_path.glob(".short.report.tmp-*"))
+
+
+def test_free_space_for_the_page_is_checked_after_the_copies(tmp_path, monkeypatch):
+    fixture = make_archive(tmp_path / "source" / "forest.tar.gz", full=True)
+    reference = tmp_path / "reference.report"
+    build_report(fixture.path, reference)
+    page = len((reference / "report.html").read_bytes())
+    for free, builds in ((page - 1, False), (page, True)):
+        calls = []
+
+        def disk_usage(path, free=free, calls=calls):
+            calls.append(path)
+            return SimpleNamespace(free=10**12 if len(calls) == 1 else free)
+
+        monkeypatch.setattr(output_module.shutil, "disk_usage", disk_usage)
+        destination = tmp_path / f"free-{free}.report"
+        if builds:
+            build_report(fixture.path, destination)
+            assert _tree_bytes(destination) == _tree_bytes(reference)
+        else:
+            message = rf"insufficient free space: {page} bytes required for report\.html, {free} available"
+            with pytest.raises(ReportError, match=message):
+                build_report(fixture.path, destination)
+            assert not destination.exists()
+            assert not list(tmp_path.glob(f".{destination.name}.tmp-*"))
+        assert len(calls) == 2
