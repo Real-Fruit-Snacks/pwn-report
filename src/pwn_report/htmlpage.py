@@ -11,9 +11,11 @@ import html
 import re
 import unicodedata
 from collections.abc import Callable
-from pathlib import PurePosixPath
+from html.parser import HTMLParser
+from pathlib import Path, PurePosixPath
+from urllib.parse import unquote
 
-from .report import UNSAFE_CATEGORIES, shown
+from .report import UNSAFE_CATEGORIES, ReportError, shown
 from .wording import LEFT_OUT, PRIVACY_NOTE, link_path
 
 FOLD_BYTES = 256 * 1024  # the most of one copied file a fold-out shows
@@ -372,3 +374,145 @@ def render_html(model: dict, head: Callable[[str, int], bytes]) -> bytes:
     lines.extend(('<section id="notes">', "<h2>Notes</h2>", *_notes(model, head), "</section>"))
     lines.extend(("</main>", "</body>", "</html>"))
     return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+# what the renderer writes, and so all the check lets through
+_TAGS = frozenset(
+    {
+        "html", "head", "meta", "title", "style", "body", "header", "nav", "main", "section", "article",
+        "h1", "h2", "h3", "h4", "p", "ul", "li", "dl", "dt", "dd", "a", "img", "figure", "figcaption",
+        "details", "summary", "pre", "code", "strong",
+    }
+)  # fmt: skip
+_ATTRIBUTES = frozenset({"lang", "charset", "http-equiv", "content", "name", "id", "class", "href", "src", "alt"})
+_METAS = [
+    {"charset": "utf-8"},
+    {"http-equiv": "Content-Security-Policy", "content": CSP},
+    {"name": "referrer", "content": "no-referrer"},
+    {"name": "viewport", "content": "width=device-width, initial-scale=1"},
+]
+_ID = re.compile(r"[a-z][a-z0-9_-]*")
+
+
+class _Markup(HTMLParser):
+    """The page's elements, ids, links, metas and stylesheets, and the first thing in it that its
+    renderer never writes."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.problem: str | None = None
+        self.ids: list[str] = []
+        self.links: list[tuple[str, str, str]] = []
+        self.metas: list[dict[str, str | None]] = []
+        self.styles: list[str] = []
+        self._in_style = False
+
+    def _refuse(self, problem: str) -> None:
+        if self.problem is None:
+            self.problem = problem
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in _TAGS:
+            self._refuse(f"has an element its renderer never writes: <{tag}>")
+            return
+        names = [name for name, _value in attrs]
+        if len(names) != len(set(names)):
+            self._refuse(f"has a <{tag}> element with an attribute given twice")
+        for name in names:
+            if name not in _ATTRIBUTES:
+                self._refuse(f"has an attribute its renderer never writes: {name} on <{tag}>")
+        attributes = dict(attrs)
+        if tag == "meta":
+            self.metas.append(attributes)
+        if "id" in attributes:
+            self.ids.append(attributes["id"] or "")
+        for name in ("href", "src"):
+            if name in attributes:
+                self.links.append((tag, name, attributes[name] or ""))
+        if tag == "style":
+            self._in_style = True
+            self.styles.append("")
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        if tag == "style":
+            self._in_style = False
+
+    def handle_endtag(self, tag):
+        if tag == "style":
+            self._in_style = False
+
+    def handle_data(self, data):
+        if self._in_style:
+            self.styles[-1] += data
+
+    def handle_decl(self, decl):
+        if decl.lower() != "doctype html":
+            self._refuse(f"has a <!{decl}> declaration, which its renderer never writes")
+
+    def handle_comment(self, data):
+        self._refuse("has a comment, which its renderer never writes")
+
+    def handle_pi(self, data):
+        self._refuse("has a processing instruction, which its renderer never writes")
+
+    def unknown_decl(self, data):
+        self._refuse("has a declaration its renderer never writes")
+
+
+def _copy_problem(stage: Path, tag: str, name: str, value: str) -> str | None:
+    """Why this href or src is not a link to a copy in the report that a browser shows as it is,
+    or None."""
+    first = value.split("/", 1)[0]
+    try:
+        relative = unquote(value, encoding="utf-8", errors="strict")
+    except UnicodeError:
+        return "is not valid UTF-8"
+    parts = relative.split("/")
+    if (
+        not relative
+        or ":" in first
+        or ":" in parts[0]
+        or relative.startswith("/")
+        or "\\" in relative
+        or any(part in {"", ".", ".."} for part in parts)
+    ):
+        return "is not a relative path inside the report"
+    target = stage.joinpath(*parts)
+    if target.is_symlink() or not target.is_file():
+        return "is not a copied file in the report"
+    with target.open("rb") as copy:
+        head = copy.read(FOLD_BYTES)
+    if is_live(relative, head):
+        return "is a copy a browser would open as a page"
+    if name == "src" and (tag != "img" or _suffix(relative) not in _PICTURES):
+        return "is not a picture"
+    return None
+
+
+def check_html(stage: Path, page: bytes) -> None:
+    """Refuse the staged page unless it holds only the markup its renderer writes: its own
+    elements, attributes, metas and stylesheet, ids made by it, and every href and src either a
+    link to an id on the page or a copy in the report that a browser shows as it is."""
+    markup = _Markup()
+    markup.feed(page.decode("utf-8"))
+    markup.close()
+    if markup.problem is not None:
+        raise ReportError(f"report.html {markup.problem}")
+    if markup.metas != _METAS:
+        raise ReportError("report.html has metas other than the ones its renderer writes")
+    if markup.styles != ["\n" + STYLE]:
+        raise ReportError("report.html has a stylesheet other than the one its renderer writes")
+    ids = set(markup.ids)
+    if len(ids) != len(markup.ids) or not all(_ID.fullmatch(value) for value in ids):
+        raise ReportError("report.html has an id that is repeated or not one its renderer makes")
+    for tag, name, value in markup.links:
+        if tag != ("img" if name == "src" else "a"):
+            raise ReportError(f"report.html has an attribute its renderer never writes: {name} on <{tag}>")
+        if name == "href" and value.startswith("#"):
+            if value[1:] not in ids:
+                raise ReportError(f"report.html links {value!r}, which is no id on the page")
+            continue
+        problem = _copy_problem(stage, tag, name, value)
+        if problem is not None:
+            raise ReportError(f"report.html links {value!r}, which {problem}")

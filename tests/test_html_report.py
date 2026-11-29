@@ -11,7 +11,7 @@ import pytest
 
 from pwn_report import htmlpage, output
 from pwn_report.htmlpage import FOLD_BYTES, is_live, is_picture, notes_text, render_html, shown_text, text_of
-from pwn_report.report import build_model
+from pwn_report.report import ReportError, build_model
 from pwn_report.validate import validate_model
 from pwn_report.wording import PRIVACY_NOTE
 
@@ -367,3 +367,80 @@ def test_no_notes_reads_so(tmp_path):
 def test_the_same_model_gives_the_same_page(tmp_path):
     archive, members = _archive(tmp_path)
     assert _render(archive, members)[1] == _render(archive, members)[1]
+
+
+# --- the check ---------------------------------------------------------------------------------
+
+
+def _staged(tmp_path, **archive):
+    """A staging folder holding a box's copies, as the build leaves it, and its rendered page."""
+    source, members = _archive(tmp_path, **archive)
+    model, page = _render(source, members)
+    stage = tmp_path / "stage"
+    copies = [item["output"]["path"] for item in model["evidence"] if item["output"]["copied"]]
+    if "notes" in model:
+        copies.append(model["notes"]["report_path"])
+    for relative in copies:
+        target = stage.joinpath(*Path(relative).parts)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(members[relative.removeprefix("evidence/")])
+    return stage, page
+
+
+def test_a_rendered_page_passes_its_check(tmp_path):
+    stage, page = _staged(tmp_path, files={"targets/dc01/exploits/xss.html": b"<script>alert(1)</script>"})
+    htmlpage.check_html(stage, page)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        b'<a href="https://example.invalid/">x</a>',
+        b'<a href="//example.invalid/x">x</a>',
+        b'<a href="/etc/passwd">x</a>',
+        b'<a href="evidence/../../x">x</a>',
+        b'<a href="evidence/./notes.md">x</a>',
+        b'<a href="evidence//notes.md">x</a>',
+        b'<a href="evidence/missing.txt">x</a>',
+        b'<a href="evidence">x</a>',
+        b'<a href="#nowhere">x</a>',
+        b'<a href="javascript:alert(1)">x</a>',
+        b'<a href="evidence\\notes.md">x</a>',
+        b'<a href="C:x">x</a>',
+        b'<a href="evidence/%ff.txt">x</a>',
+        b'<a href="evidence/targets/dc01/exploits/xss.html">x</a>',
+        b'<img src="evidence/targets/dc01/exploits/xss.html">',
+        b'<img src="evidence/targets/dc01/scans/nmap.txt">',
+        b'<p src="evidence/screenshots/root.png">x</p>',
+        b'<p onclick="x">x</p>',
+        b'<p style="color:red">x</p>',
+        b'<p id="Main">x</p>',
+        b'<p id="notes">x</p>',
+        b"<script>alert(1)</script>",
+        b'<iframe src="evidence/notes.md"></iframe>',
+        b'<base href="https://example.invalid/">',
+        b'<meta http-equiv="refresh" content="0;url=https://example.invalid/">',
+        b"<style>body { background: url(https://example.invalid/x) }</style>",
+        b"<!-- a comment -->",
+        b'<a href="evidence/notes.md" href="https://example.invalid/">x</a>',
+    ],
+)
+def test_the_check_refuses_markup_the_renderer_never_writes(tmp_path, bad):
+    stage, page = _staged(tmp_path, files={"targets/dc01/exploits/xss.html": b"<script>alert(1)</script>"})
+    assert page.count(b"</main>") == 1
+    with pytest.raises(ReportError, match=r"^report\.html "):
+        htmlpage.check_html(stage, page.replace(b"</main>", bad + b"\n</main>"))
+
+
+def test_the_check_refuses_a_link_to_a_copy_that_turned_live(tmp_path):
+    stage, page = _staged(tmp_path)
+    (stage / "evidence" / "targets" / "dc01" / "scans" / "nmap.txt").write_bytes(b"<html>")
+    with pytest.raises(ReportError, match=r"^report\.html "):
+        htmlpage.check_html(stage, page)
+
+
+def test_the_check_refuses_a_link_to_a_folder(tmp_path):
+    stage, page = _staged(tmp_path)
+    bad = b'<a href="evidence/targets">x</a>'
+    with pytest.raises(ReportError, match=r"^report\.html "):
+        htmlpage.check_html(stage, page.replace(b"</main>", bad + b"\n</main>"))
