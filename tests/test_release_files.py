@@ -23,9 +23,11 @@ def _wheel(tmp_path, *, name=f"pwn_report-{VERSION}-py3-none-any.whl", extra=Non
         "pwn_report/__init__.py": f'__version__ = "{version}"\n',
         "pwn_report/__main__.py": "",
         "pwn_report/cli.py": "def main(argv=None):\n    return 0\n",
+        "pwn_report/htmlpage.py": "",
         "pwn_report/output.py": "",
         "pwn_report/report.py": "",
         "pwn_report/validate.py": "",
+        "pwn_report/wording.py": "",
         f"{info}/METADATA": f"Metadata-Version: 2.4\nName: pwn-report\nVersion: {version}\n{requires}",
         f"{info}/WHEEL": f"Wheel-Version: 1.0\nGenerator: hatchling 1.33.0\nRoot-Is-Purelib: true\nTag: {tag}\n",
         f"{info}/entry_points.txt": f"[console_scripts]\n{entry}\n",
@@ -40,6 +42,11 @@ def _wheel(tmp_path, *, name=f"pwn_report-{VERSION}-py3-none-any.whl", extra=Non
         for member, data in files.items():
             archive.writestr(member, data)
     return path
+
+
+def test_the_check_lists_every_module_the_package_has():
+    package = sorted(path.name for path in (ROOT / "src" / "pwn_report").glob("*.py"))
+    assert sorted(check_wheel.MODULES) == package
 
 
 def test_check_wheel_accepts_a_pure_wheel_of_the_package(tmp_path):
