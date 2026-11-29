@@ -102,6 +102,13 @@ The v0.1.1 release, on 2026-11-27: the release workflow's dry run on `main` and 
 
 Each is the SHA-256 in the release's `SHA256SUMS.txt` and the one GitHub shows for the file. Built in Kali with the locked tools, under Python 3.14.7, the same commit gave the same two files. Downloaded from the release and checked against its `SHA256SUMS.txt`, the wheel was installed on its own in a new venv in Kali Rolling under WSL 2, as a normal user: `pwn-report --version` printed `pwn-report 0.1.1`, and it built reports from the finished box with no targets and from the full box, exported and finished, all made by pwn-broker 0.1.14's own code; each report's `SHA256SUMS` held, and a second build of each was refused.
 
+The v0.1.2 release, on 2026-11-29: the release workflow's dry run on `main` and its run for the tag built the same two files, byte for byte, and the run for the tag published them, after its suite against the built wheel gave 615 passed, 73 skipped. The 73 are the 9 pwn-broker tests and the 3 panel tests, 5 that only mean something on Windows and macOS, and the 56 that read `report.md` back with markdown-it-py, which that suite does not install:
+
+- `pwn_report-0.1.2-py3-none-any.whl`: `1b5b3e32723dd76ce4cebfa9f51f2379f54a9678a2997319d689245c78aa71dc`
+- `pwn_report-0.1.2.tar.gz`: `39c428d1e9dc1839303205bd394bc5673ddbbb43ce7da10fe35192853d4ccdb7`
+
+Each is the SHA-256 in the release's `SHA256SUMS.txt` and the one GitHub shows for the file. Downloaded from the release and checked against its `SHA256SUMS.txt`, the wheel was installed on its own in a new venv in Kali Rolling under WSL 2, as a normal user: `pwn-report --version` printed `pwn-report 0.1.2`, and it built reports from the finished box with no targets and from the full box, exported and finished, all made by pwn-broker 0.1.16's own code. Each report's `SHA256SUMS` held, each held a `report.html` that passed the page's own check, and a second build of each was refused. Firefox ESR, headless, drew the full finished box's `report.html` from the disk.
+
 ## Known limits
 
 - A private report by design: there is no public writeup mode, no redaction of notes or scans, and no secret scanning.
