@@ -7,6 +7,7 @@ Sample report tree and `report.md` excerpt, selection file example, tested platf
 ```text
 2026-11-01_htb_forest.finished.report/
   report.md       what to read
+  report.html     the same, as a page to read in a browser
   report.json     the same facts as data, with every source path and SHA-256
   report.toml     what built it: versions, the archive's SHA-256, the selection's
   SHA256SUMS      the SHA-256 of every file above and below

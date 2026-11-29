@@ -45,6 +45,7 @@ A build always prints exactly one line, and a control or format character from a
 ```text
 <name>.report/
   report.md       what to read
+  report.html     the same report as a page, to read in a browser
   report.json     the model: every fact in report.md, with its source path and SHA-256
   report.toml     how it was built
   SHA256SUMS      the SHA-256 of every other file in the folder
@@ -65,6 +66,17 @@ A build always prints exactly one line, and a control or format character from a
 Every string from the archive is shown as text: Markdown and HTML in a file name, a caption or a flag value are escaped, at the start of a line too, where `#`, `-`, `1.` or four spaces would begin a heading, a list or a code block, template syntax such as `{{ }}` is left as plain text and never evaluated, and a control or format character, or a line or paragraph separator, such as a terminal escape or a right-to-left override, is shown as `?`.
 
 `report.toml` holds `generator`, `generator_version`, `schema_version`, `profile`, `box_id`, `archive_kind`, `source_archive_sha256`, `selection_sha256` when a selection was given, and `status`. A control or format character in the box's ID is written as a `\u` escape, as in `report.json`. `SHA256SUMS` has one `<sha256>  <path>` line for each file in the folder but itself, sorted by path, with a final newline.
+
+### report.html
+
+The same report as a page, for reading a box back in a browser: open it from the report folder, in Firefox on Kali for one. It has `report.md`'s sections in the same order, with a list of them at the top, and the timeline links each file to its entry. Light or dark follows the system.
+
+- **Screenshots** are shown as pictures: a PNG, JPEG, GIF or WebP under a `screenshots/` folder whose first bytes are that format's own. The selection's caption is under it, and its alt text, or the file's path, is the picture's.
+- **Other copied text**, a scan or an exploit, is in a closed "Show the text" block: its first 256 KiB, with a link to the whole copy when there is more. A file that is not UTF-8, or that holds a NUL, gets its link only. The page shows at most 16 MiB of such text in all; a file past that gets its link and a line saying so. Terminal colour codes are taken out of what the page shows, and any other control or format character is shown as `?`. The copies stay as they were.
+- **The notes** are shown as typed, up to 4 MiB, with a link to the copy.
+- **A copy a browser would run is never linked**: a name ending in `.html`, `.htm`, `.xhtml`, `.xht`, `.shtml`, `.svg`, `.svgz`, `.xml`, `.xsl`, `.xslt`, `.mht`, `.mhtml` or `.pdf`, or a file whose first character other than a space or a line break is `<`, or that starts with `%PDF-` or a UTF-16 byte order mark. Opened from the disk, Firefox runs such a file with its scripts, and it guesses the type of a name it does not know, so `exploits/xss` holding `<html>` would run too. The file's text is still in its block, and its path in the report is given as text, to open in an editor.
+
+The page runs nothing and loads nothing from the network. It has no script, and its Content-Security-Policy, `default-src 'none'`, runs none and fetches nothing but its pictures from the disk. Every string from the archive is text. Before the page is placed it is checked: only the elements and attributes its renderer writes, and every link either to a place on the page or to a copied file in the report that a browser shows as it is. In Firefox and Chromium the policy lets a picture from anywhere on the disk load, so it is this check that holds every picture to a copy in the report. The page works inside its report folder; moved out on its own, its pictures and links break.
 
 ### report.json
 

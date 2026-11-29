@@ -17,7 +17,8 @@ This is a one-person project. I read reports within a week. If it's real, the fi
 - An archive that makes pwn-report write, link or overwrite anything outside the report folder it was asked to make, or replace a folder that already exists.
 - Anything from `creds.toml`, `lists/`, `targets/*/creds/` or `tooldata/` that is read, copied, or reaches a report file, including the names of the files inside those folders.
 - A failure that leaves a partial report folder in place, or that leaves its hidden staging folder behind without naming it.
-- Archived content that is run, imported, evaluated or rendered as anything but text: a template, Markdown, HTML or a terminal escape in a file name, caption or value that takes effect in `report.md`.
+- Archived content that is run, imported, evaluated or rendered as anything but text: a template, Markdown, HTML or a terminal escape in a file name, caption or value that takes effect in `report.md` or `report.html`.
+- A link or picture in `report.html` to anything outside the report folder, or a link to a copy that a browser would open as a page.
 - An archive past the documented limits, or one with a link, a device or a path that leaves the box, that is read anyway.
 - A network request of any kind.
 
@@ -25,6 +26,7 @@ This is a one-person project. I read reports within a week. If it's real, the fi
 
 - The archive is untrusted. Every member is checked before anything is read: regular files and folders only, names inside one box folder, and pwn-broker's own limits on counts and sizes. Every file the report uses must match the size and SHA-256 its manifest lists.
 - Held-back places are counted from the manifest and never opened.
+- `report.html` has no script and a policy that runs none. Before it is placed it is checked: only the markup its renderer writes, and every link to a place on the page or to a copy in the report that a browser shows as it is.
 - The report is built in a hidden folder beside the output and renamed into place only after every file has been checked against the model and `SHA256SUMS`.
 
 ## What it does not handle

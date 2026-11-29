@@ -6,8 +6,17 @@ Everything pwn-report has been run on, with the counts, versions and dates, and 
 
 - On Windows 11 with Python 3.13, the development machine, on 2026-11-27, at the commit that releases v0.1.1: 554 passed, 20 skipped, with warnings treated as errors and the pwn-broker compatibility tests against pwn-broker 0.1.14; without a pwn-broker checkout those 9 skip too. Of the 20 that skip, 3 are the README panel's, which need fonttools, 11 only mean something on Linux and macOS (signals sent to the build and a folder's mode), and 6 run the workflows' own steps in bash, as GitHub's Linux runners do.
 - In Kali Rolling under WSL 2, with Python 3.14.7, as a normal user, on 2026-11-27, at the same commit: 569 passed, 5 skipped, with the pwn-broker compatibility tests against pwn-broker 0.1.14, the panel's tests and the workflows' steps. The 5 that skip only mean something on Windows and macOS: a backslash as a path separator, two names that differ only in case, and three report folder names Windows refuses.
+- On 2026-11-29, with `report.html`: on Windows 11 with Python 3.13, 585 passed, 82 skipped, with warnings treated as errors. Of the 82, 9 are the pwn-broker tests, without a checkout, 56 read `report.md` back with markdown-it-py, which that Python did not have, 11 only mean something on Linux and macOS, and 6 run the workflows' steps in bash. In Kali Rolling under WSL 2, with Python 3.14.7, as a normal user, with the pwn-broker compatibility tests against pwn-broker 0.1.16: 659 passed, 8 skipped, the 3 panel tests, which need fonttools, and 5 that only mean something on Windows and macOS.
 - Every test blocks the network: `socket`, `http.client` and `urllib` raise if anything reaches them.
 - Only synthetic archives, built in the tests with canary values in every file that must not reach a report: credentials, held-back files, loot, recordings, files the manifest does not list, and extra metadata. Each test that writes a report checks that none of them is in any of its files.
+
+## report.html in a browser
+
+On 2026-11-29, in Kali Rolling under WSL 2, with Firefox ESR 140.15.0esr and Chromium 150.0.7871.181 from Kali's own packages, run headless as a normal user, a report built from a sample box was opened from the disk, at a `file://` address. The box held a real PNG screenshot, a scan with terminal colours, `exploits/xss.html` and notes in pwn-broker's form.
+
+- In both, the screenshot was shown, light and dark followed the system, every fold-out was closed, `xss.html` read `copied, not linked` with its line, and the notes were as typed.
+- A probe page beside the report, with the report's own Content-Security-Policy, a script and the same picture: in both the script did not run and the picture loaded. The same page without the policy ran its script in both.
+- In both, `img-src 'self'` also let a picture from elsewhere on the disk load. So the policy keeps the page from running anything or reaching the network, and the check of every `src` before the page is placed is what holds its pictures to the report's copies.
 
 ## Archives made by pwn-broker
 
@@ -104,6 +113,8 @@ Each is the SHA-256 in the release's `SHA256SUMS.txt` and the one GitHub shows f
 - An archive is read as long as it takes to decompress, the members its manifest does not list included: a crafted one that decompresses to many gigabytes costs that time. A crafted manifest at its 64 MiB limit can take over a GiB of memory to parse. Crafted target files at their 4 MiB limit cost far less: in Kali, seven targets of near 1 MiB each of one-character non-Latin addresses, in a 1.4 MB archive, peaked at 136 MiB, and of empty addresses, in an 8 KB archive, at 83 MiB, writing an 18.7 MiB report. A crafted archive that does both costs both. The member and manifest limits are pwn-broker's own; the target files' is pwn-report's.
 - On Linux, another process that makes an empty folder at the output path between the last check and the rename would have it replaced, and the staged files are not flushed to disk before the rename.
 - A URL in a caption or a file name stays a URL in `report.md`, and some Markdown viewers make it a link.
+- `report.md` links every copy, a copy a browser would open as a page included, so a click in a Markdown viewer can open one. `report.html` does not link such a copy.
+- `report.html` works inside its report folder: moved out on its own, its pictures and links break.
 
 ## Not run yet
 
