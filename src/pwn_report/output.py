@@ -13,18 +13,14 @@ import zlib
 import tempfile
 import unicodedata
 from pathlib import Path, PurePosixPath
-from urllib.parse import unquote, quote
+from urllib.parse import unquote
 
 from . import __version__
 from .report import READ_BYTES, UNSAFE_CATEGORIES, ReportError, _file_sha, _members, _open, build_model, shown
 from .validate import validate_model
+from .wording import LEFT_OUT, PRIVACY_NOTE, link_path
 
 GENERATOR_VERSION = __version__
-# what the report never reads, and what it keeps as it was; the README quotes it word for word
-PRIVACY_NOTE = (
-    "It never reads `creds.toml`, `lists/`, `targets/*/creds/` or `tooldata/`. "
-    "`notes.md` and every copied file are as they were and can hold passwords; keep this report private."
-)
 _LINK = re.compile(r"(?<!\\)\[[^\]\n]*(?<!\\)\]\(([^)\s]+)\)")
 # what starts a numbered list: up to nine digits, a . or a ), then a space or the end of the line
 _LIST_NUMBER = re.compile(r"^([0-9]{1,9})([.)])(?= |$)")
@@ -121,18 +117,8 @@ def _md_text(value: str) -> str:
     return value
 
 
-def _md_link(path: str) -> str:
-    return quote(path, safe="/", encoding="utf-8", errors="strict")
-
-
-# what report.md says for each reason report.json records; the codes stay in report.json
-_LEFT_OUT = {
-    "default-exclude-loot": "loot is indexed only unless a selection includes it",
-    "default-exclude-recording": "recordings are indexed only unless a selection includes them",
-    "default-exclude-files": "files/ is indexed only unless a selection includes it",
-    "default-exclude-upload": "upload/ is indexed only unless a selection includes it",
-    "selection-exclude": "the selection leaves it out",
-}
+_md_link = link_path
+_LEFT_OUT = LEFT_OUT
 
 
 def _file_line(output: dict) -> str:
