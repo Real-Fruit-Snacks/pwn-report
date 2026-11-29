@@ -22,10 +22,15 @@ FOLD_BYTES = 256 * 1024  # the most of one copied file a fold-out shows
 FOLD_BUDGET = 16 * 1024 * 1024  # the most file text the fold-outs of one page show together
 NOTES_BYTES = 4 * 1024 * 1024  # the most of notes.md the page shows
 
-# names a browser opens as a page or a document that can run, from file:// with nothing to stop it
+# names a browser opens as a page or a document that can run, from file:// with nothing to stop it:
+# HTML (with .ehtml, which Firefox maps to it, and .shtm, which Chromium does), XHTML, SVG, the XML
+# kinds browsers or /etc/mime.types know (XSLT, XBL, XUL, RDF, MathML, Atom), saved web pages, PDF
 LIVE_SUFFIXES = frozenset(
-    {".html", ".htm", ".xhtml", ".xht", ".shtml", ".svg", ".svgz", ".xml", ".xsl", ".xslt", ".mht", ".mhtml", ".pdf"}
-)
+    {
+        ".html", ".htm", ".ehtml", ".shtml", ".shtm", ".xhtml", ".xhtm", ".xht", ".svg", ".svgz",
+        ".xml", ".xsl", ".xslt", ".xbl", ".xul", ".rdf", ".mml", ".atom", ".mht", ".mhtml", ".pdf",
+    }
+)  # fmt: skip
 _WHITESPACE = b" \t\n\r\f\v"
 _UTF8_BOM = b"\xef\xbb\xbf"
 _UTF16_BOMS = (b"\xff\xfe", b"\xfe\xff")

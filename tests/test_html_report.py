@@ -43,7 +43,8 @@ def test_the_shared_wording_is_still_importable_from_output():
 
 @pytest.mark.parametrize(
     "path",
-    ["x.html", "x.HTM", "x.shtml", "x.xht", "x.svg", "x.svgz", "x.xml", "x.xsl", "x.xslt", "x.mht", "x.mhtml", "x.pdf", "x.XHTML"],
+    ["x.html", "x.HTM", "x.shtml", "x.xht", "x.svg", "x.svgz", "x.xml", "x.xsl", "x.xslt", "x.mht", "x.mhtml", "x.pdf", "x.XHTML",
+     "x.ehtml", "x.shtm", "x.xhtm", "x.xbl", "x.xul", "x.rdf", "x.mml", "x.atom"],
 )
 def test_a_live_name_is_live_whatever_it_holds(path):
     assert is_live(path, b"plain text")
@@ -306,7 +307,12 @@ def test_an_empty_file_says_so_and_a_binary_file_is_not_shown(tmp_path):
 
 @pytest.mark.parametrize(
     "path, data",
-    [("targets/dc01/exploits/xss.html", b"<script>alert(1)</script>"), ("targets/dc01/exploits/payload", b"<html>x")],
+    [
+        ("targets/dc01/exploits/xss.html", b"<script>alert(1)</script>"),
+        ("targets/dc01/exploits/payload", b"<html>x"),
+        ("targets/dc01/exploits/x.ehtml", b"hello <script>alert(1)</script>"),
+        ("targets/dc01/exploits/x.shtm", b"hello <script>alert(1)</script>"),
+    ],
 )
 def test_a_live_copy_is_not_linked_and_its_text_is_shown(tmp_path, path, data):
     archive, members = _archive(tmp_path, files={path: data})
