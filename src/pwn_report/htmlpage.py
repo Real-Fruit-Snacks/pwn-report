@@ -43,8 +43,9 @@ _PICTURES = {
     ".webp": lambda head: head[:4] == b"RIFF" and head[8:12] == b"WEBP",
 }
 
-# terminal escapes: CSI (colours, cursor moves), OSC (titles, hyperlinks), and the two-byte ones
-_ESCAPES = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[0-~]")
+# terminal escapes: CSI (colours, cursor moves), OSC (titles, hyperlinks), and the rest, with
+# their intermediate bytes, such as the ESC ( B that tput sgr0 sends
+_ESCAPES = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[ -/]*[0-~]")
 
 
 def _suffix(path: str) -> str:
@@ -90,6 +91,8 @@ def notes_text(head: bytes, *, cut: bool) -> str:
 def shown_text(text: str) -> str:
     """Text as the page shows it: CR LF and CR as LF, terminal escapes removed, and every other
     control or format character, and every line or paragraph separator, but tab and LF, as ?."""
+    # a byte order mark that starts the file, as many PowerShell scripts carry, is not shown
+    text = text.removeprefix("\ufeff")
     text = _ESCAPES.sub("", text.replace("\r\n", "\n").replace("\r", "\n"))
     # found among the distinct characters and replaced in one pass: a page holds up to 20 MiB
     unsafe = sorted(
@@ -201,7 +204,7 @@ def _shown(item: dict, relative: str, data: bytes, live: bool, budget: list[int]
     else:
         budget[0] -= len(data)
         shown_part = html.escape(shown_text(text), quote=False)
-        lines.append(f"<details><summary>Show the text</summary><pre>{shown_part}</pre></details>")
+        lines.append(f"<details><summary>Show the text</summary><pre>\n{shown_part}</pre></details>")
         if cut:
             whole = "" if live else f' <a href="{_href(relative)}">Open the whole copy</a>.'
             lines.append(f"<p>The first 256 KiB of {size} bytes.{whole}</p>")
@@ -242,7 +245,7 @@ def _notes(model: dict, head: Callable[[str, int], bytes]) -> list[str]:
     relative, size = model["notes"]["report_path"], model["notes"]["size"]
     data = head(relative, min(size, NOTES_BYTES))
     cut = size > NOTES_BYTES
-    lines = [f'<pre class="notes">{html.escape(shown_text(notes_text(data, cut=cut)), quote=False)}</pre>']
+    lines = [f'<pre class="notes">\n{html.escape(shown_text(notes_text(data, cut=cut)), quote=False)}</pre>']
     if cut:
         lines.append(f"<p>The first 4 MiB of {size} bytes.</p>")
     if is_live(relative, data):
@@ -397,6 +400,9 @@ _METAS = [
     {"name": "viewport", "content": "width=device-width, initial-scale=1"},
 ]
 _ID = re.compile(r"[a-z][a-z0-9_-]*")
+# the text of a fold-out or of the notes, which the renderer escapes, so it holds no <: the check
+# leaves it out rather than unescape up to 20 MiB of it, and text that holds a tag is not left out
+_PRE_TEXT = re.compile(r'(<pre(?: class="notes")?>)[^<]*(</pre>)')
 
 
 class _Markup(HTMLParser):
@@ -500,7 +506,7 @@ def check_html(stage: Path, page: bytes) -> None:
     elements, attributes, metas and stylesheet, ids made by it, and every href and src either a
     link to an id on the page or a copy in the report that a browser shows as it is."""
     markup = _Markup()
-    markup.feed(page.decode("utf-8"))
+    markup.feed(_PRE_TEXT.sub(r"\1\2", page.decode("utf-8")))
     markup.close()
     if markup.problem is not None:
         raise ReportError(f"report.html {markup.problem}")

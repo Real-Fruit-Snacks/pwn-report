@@ -122,6 +122,14 @@ def test_shown_text_drops_terminal_escapes_and_marks_other_controls():
     assert shown_text("a\tb\x00c‮d e\x9bf\x1b") == "a\tb?c?d?e?f?"
 
 
+
+def test_charset_escapes_and_a_leading_byte_order_mark_are_dropped():
+    # tput sgr0 is ESC ( B ESC [ m on Kali; ESC ) 0 and ESC # 8 have the same shape
+    assert shown_text("\x1b[1;31mred\x1b(B\x1b[m plain") == "red plain"
+    assert shown_text("a\x1b)0b\x1b#8c") == "abc"
+    assert shown_text("\ufeffWrite-Host x") == "Write-Host x"
+    assert shown_text("a\ufeffb") == "a?b"
+
 # --- rendering ---------------------------------------------------------------------------------
 
 
@@ -224,7 +232,7 @@ def test_a_screenshot_is_a_picture_and_a_scan_is_a_fold_out(tmp_path):
     ]
     assert all(attrs["alt"] for attrs in pictures)
     scan = _entry(page, "targets/dc01/scans/nmap.txt")
-    assert "<details><summary>Show the text</summary><pre>SYN scan\n</pre></details>" in scan
+    assert "<details><summary>Show the text</summary><pre>\nSYN scan\n</pre></details>" in scan
     assert '<a href="evidence/targets/dc01/scans/nmap.txt">copied</a>' in scan
 
 
@@ -283,10 +291,10 @@ def test_a_fold_out_of_exactly_256_kib_is_whole_and_one_byte_more_is_cut(tmp_pat
     archive, members = _archive(tmp_path, files={"targets/dc01/scans/whole.txt": whole, "targets/dc01/scans/cut.txt": cut})
     _model, page = _render(archive, members)
     shown_whole = _entry(page, "targets/dc01/scans/whole.txt")
-    assert "<pre>" + "a" * FOLD_BYTES + "</pre>" in shown_whole
+    assert "<pre>\n" + "a" * FOLD_BYTES + "</pre>" in shown_whole
     assert "The first 256 KiB" not in shown_whole
     shown_cut = _entry(page, "targets/dc01/scans/cut.txt")
-    assert "<pre>" + "a" * FOLD_BYTES + "</pre>" in shown_cut and "b</pre>" not in shown_cut
+    assert "<pre>\n" + "a" * FOLD_BYTES + "</pre>" in shown_cut and "b</pre>" not in shown_cut
     assert (
         '<p>The first 256 KiB of 262145 bytes. <a href="evidence/targets/dc01/scans/cut.txt">Open the whole copy</a>.</p>'
         in shown_cut
@@ -319,7 +327,7 @@ def test_a_live_copy_is_not_linked_and_its_text_is_shown(tmp_path, path, data):
     _model, page = _render(archive, members)
     assert "evidence/" + path not in _Parsed(page).links()
     entry = _entry(page, path)
-    assert "<pre>" + html_module.escape(data.decode(), quote=False) + "</pre>" in entry
+    assert "<pre>\n" + html_module.escape(data.decode(), quote=False) + "</pre>" in entry
     assert "<dt>File</dt><dd>copied, not linked</dd>" in entry
     assert (
         f"<p>Not linked: a browser would open it as a page. Its copy is <code>evidence/{path}</code>; "
@@ -335,9 +343,9 @@ def test_the_budget_is_spent_in_index_order_and_smaller_files_still_fit(tmp_path
         drop=("targets/dc01/scans/nmap.txt", "targets/dc01/exploits/poc.py"),
     )
     _model, page = _render(archive, members)
-    assert "<pre>aaaaaa</pre>" in _entry(page, "targets/dc01/scans/a.txt")
+    assert "<pre>\naaaaaa</pre>" in _entry(page, "targets/dc01/scans/a.txt")
     assert "<p>Not shown: the page already shows 16 MiB of text.</p>" in _entry(page, "targets/dc01/scans/b.txt")
-    assert "<pre>cccc</pre>" in _entry(page, "targets/dc01/scans/c.txt")
+    assert "<pre>\ncccc</pre>" in _entry(page, "targets/dc01/scans/c.txt")
 
 
 def test_notes_are_shown_as_typed(tmp_path):
@@ -351,7 +359,7 @@ def test_notes_are_shown_as_typed(tmp_path):
         text = page.decode("utf-8")
         section = text[text.index('<section id="notes">') :]
         shown = shown_text(notes.decode("utf-8"))
-        assert '<pre class="notes">' + html_module.escape(shown, quote=False) + "</pre>" in section
+        assert '<pre class="notes">\n' + html_module.escape(shown, quote=False) + "</pre>" in section
         assert '<p><a href="evidence/notes.md">Open the copy</a></p>' in section
     assert "&lt;!-- pwn-broker:section --&gt;" in section and "\nred\n" in section
 
@@ -361,7 +369,7 @@ def test_notes_past_their_limit_are_cut(tmp_path, monkeypatch):
     archive, members = _archive(tmp_path, notes=b"0123456789")
     _model, page = _render(archive, members)
     text = page.decode("utf-8")
-    assert '<pre class="notes">01234567</pre>' in text
+    assert '<pre class="notes">\n01234567</pre>' in text
     assert "<p>The first 4 MiB of 10 bytes.</p>" in text
 
 
@@ -430,6 +438,9 @@ def test_a_rendered_page_passes_its_check(tmp_path):
         b"<style>body { background: url(https://example.invalid/x) }</style>",
         b"<!-- a comment -->",
         b'<a href="evidence/notes.md" href="https://example.invalid/">x</a>',
+        b"<!DOCTYPE foo>",
+        b"<?xml version='1.0'?>",
+        b"<![CDATA[x]]>",
     ],
 )
 def test_the_check_refuses_markup_the_renderer_never_writes(tmp_path, bad):
@@ -482,3 +493,55 @@ def test_an_empty_exported_box_gives_a_page_that_passes_its_check(tmp_path):
     htmlpage.check_html(destination, page)
     for line in ("No targets are recorded.", "No flags are recorded.", "No evidence is recorded.", "No listed notes file is recorded."):
         assert f"<p>{line}</p>".encode() in page, line
+
+
+def test_a_leading_blank_line_survives_the_page(tmp_path):
+    archive, members = _archive(tmp_path, files={"targets/dc01/scans/blank.txt": b"\nPORT STATE\n"}, notes=b"\nfirst\n")
+    _model, page = _render(archive, members)
+    assert "<pre>\n\nPORT STATE\n</pre>" in _entry(page, "targets/dc01/scans/blank.txt")
+    assert '<pre class="notes">\n\nfirst\n</pre>' in page.decode("utf-8")
+    parsed = _Parsed(page)
+    assert "\nPORT STATE\n" in parsed.text
+
+
+def test_a_live_copy_past_256_kib_is_cut_with_no_link(tmp_path):
+    big = b"<x>" + b"a" * FOLD_BYTES
+    archive, members = _archive(tmp_path, files={"targets/dc01/scans/big.xml": big})
+    _model, page = _render(archive, members)
+    entry = _entry(page, "targets/dc01/scans/big.xml")
+    assert f"<p>The first 256 KiB of {len(big)} bytes.</p>" in entry
+    assert "evidence/targets/dc01/scans/big.xml" not in _Parsed(page).links()
+    assert "<code>evidence/targets/dc01/scans/big.xml</code>" in entry
+
+
+def test_notes_a_browser_would_open_as_a_page_are_not_linked(tmp_path):
+    archive, members = _archive(tmp_path, notes=b"<b>first</b>\n")
+    _model, page = _render(archive, members)
+    text = page.decode("utf-8")
+    section = text[text.index('<section id="notes">') :]
+    assert "evidence/notes.md" not in _Parsed(page).links()
+    assert "Open the copy" not in section
+    assert "Its copy is <code>evidence/notes.md</code>" in section
+
+
+def test_the_check_does_not_parse_the_text_inside_fold_outs(tmp_path, monkeypatch):
+    stage, page = _staged(tmp_path, files={"targets/dc01/scans/amp.txt": b"&" * 1000})
+    assert "&amp;" * 1000 in page.decode("utf-8")
+    fed = []
+    feed = htmlpage._Markup.feed
+    monkeypatch.setattr(htmlpage._Markup, "feed", lambda self, data: (fed.append(data), feed(self, data))[1])
+    htmlpage.check_html(stage, page)
+    assert "&amp;&amp;" not in "".join(fed)
+
+
+@pytest.mark.parametrize(
+    "pre, inside",
+    [("<pre>\nSYN scan\n</pre>", "<script>x</script>"), ('<pre class="notes">\n', '<img src="https://example.invalid/">')],
+)
+def test_the_check_still_refuses_a_tag_inside_a_fold_out(tmp_path, pre, inside):
+    stage, page = _staged(tmp_path)
+    text = page.decode("utf-8")
+    assert text.count(pre) == 1
+    bad = text.replace(pre, pre.replace("</pre>", "") + inside + ("</pre>" if pre.endswith("</pre>") else ""))
+    with pytest.raises(ReportError, match=r"^report\.html "):
+        htmlpage.check_html(stage, bad.encode("utf-8"))
