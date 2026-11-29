@@ -8,22 +8,16 @@
     </linearGradient>
     <linearGradient id="cyc-f" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
-      <stop offset="46%" stop-color="#FFFFFF" stop-opacity="0.06"/>
-      <stop offset="78%" stop-color="#FFFFFF" stop-opacity="0.50"/>
-      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+      <stop offset="42%" stop-color="#FFFFFF" stop-opacity="0.07"/>
+      <stop offset="76%" stop-color="#FFFFFF" stop-opacity="0.54"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.96"/>
     </linearGradient>
     <mask id="cyc-m" maskContentUnits="objectBoundingBox">
       <rect width="1" height="1" fill="url(#cyc-f)"/>
     </mask>
-    <linearGradient id="rule-d" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#74B8E8"/>
-      <stop offset="50%" stop-color="#1F547A"/>
-      <stop offset="100%" stop-color="#F06E2B"/>
-    </linearGradient>
   </defs>
   <rect width="64" height="64" rx="14" fill="#050507"/>
-  <rect width="64" height="64" rx="14" fill="url(#cyc-h)" opacity="0.74" mask="url(#cyc-m)"/>
+  <rect width="64" height="64" rx="14" fill="url(#cyc-h)" opacity="0.78" mask="url(#cyc-m)"/>
   <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.25"/>
-  <g fill="none" stroke-linecap="square" stroke-linejoin="miter"><path stroke="#74B8E8" stroke-width="2.8" d="M37.5 13.5V21H45 M23 22H32"/><path stroke="#F4F5F8" stroke-width="3.2" d="M17.5 12H37.5L46.5 21V42H17.5Z"/><path stroke="#F06E2B" stroke-width="3.6" d="M23.5 32.5L28.5 37L39.5 26.5"/></g>
-  <rect x="14" y="48" width="36" height="4" rx="2" fill="url(#rule-d)"/>
+  <g fill="none" stroke-linecap="square" stroke-linejoin="miter"><path stroke="#74B8E8" stroke-width="3.4" d="M37.5 13V23H47.5 M21.5 24H31.5"/><path stroke="#F4F5F8" stroke-width="3.8" d="M15 11.5H38L49 22.5V52.5H15Z"/><path stroke="#F06E2B" stroke-width="4.4" d="M22 38L28.5 44L42 30.5"/></g>
 </svg>
