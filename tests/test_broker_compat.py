@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from pwn_report import build_report
+from pwn_report.htmlpage import check_html
 
 HERE = Path(__file__).resolve().parent
 BROKER = os.environ.get("PWN_REPORT_BROKER_SRC")
@@ -72,6 +73,7 @@ def test_the_full_box_indexes_every_kind(archives, tmp_path, name):
     assert [target["name"] for target in model["targets"]] == ["dc01"]
     assert model["source"]["archive"]["kind"] == name
     assert "notes" in model
+    check_html(tmp_path / "out", (tmp_path / "out" / "report.html").read_bytes())
 
 
 def test_the_empty_box_reads_not_recorded(archives, tmp_path):
@@ -80,6 +82,9 @@ def test_the_empty_box_reads_not_recorded(archives, tmp_path):
     assert model["targets"] == [] and model["evidence"] == []
     text = (tmp_path / "out" / "report.md").read_text(encoding="utf-8")
     assert "- OS: Not recorded\n" in text and "- Difficulty: Not recorded\n" in text
+    page = (tmp_path / "out" / "report.html").read_text(encoding="utf-8")
+    assert "<p>No targets are recorded.</p>" in page and "<p>No evidence is recorded.</p>" in page
+    assert "<dt>OS</dt><dd>Not recorded</dd>" in page
 
 
 def test_the_timeline_crosses_the_clock_change_in_order(archives, tmp_path):

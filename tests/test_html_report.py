@@ -6,10 +6,11 @@ from __future__ import annotations
 import html as html_module
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import unquote
 
 import pytest
 
-from pwn_report import htmlpage, output
+from pwn_report import build_report, htmlpage, output
 from pwn_report.htmlpage import FOLD_BYTES, is_live, is_picture, notes_text, render_html, shown_text, text_of
 from pwn_report.report import ReportError, build_model
 from pwn_report.validate import validate_model
@@ -444,3 +445,34 @@ def test_the_check_refuses_a_link_to_a_folder(tmp_path):
     bad = b'<a href="evidence/targets">x</a>'
     with pytest.raises(ReportError, match=r"^report\.html "):
         htmlpage.check_html(stage, page.replace(b"</main>", bad + b"\n</main>"))
+
+
+# --- in the build ------------------------------------------------------------------------------
+
+
+def test_a_report_with_awkward_names_links_every_copy(tmp_path):
+    names = {
+        "targets/dc01/scans/nmap 10.10.10.1.txt": b"scan\n",
+        "targets/dc01/screenshots/森林#1.png": PNG,
+        "targets/dc01/scans/100% & more.txt": b"x\n",
+    }
+    archive, _members = _archive(tmp_path, files=names)
+    destination = tmp_path / "out"
+    build_report(archive, destination)
+    page = (destination / "report.html").read_bytes()
+    htmlpage.check_html(destination, page)
+    links = [unquote(value) for value in _Parsed(page).links() if not value.startswith("#")]
+    for name in names:
+        assert "evidence/" + name in links, name
+    for relative in links:
+        assert destination.joinpath(*relative.split("/")).is_file(), relative
+
+
+def test_an_empty_exported_box_gives_a_page_that_passes_its_check(tmp_path):
+    fixture = make_archive(tmp_path / "empty.tar.gz")
+    destination = tmp_path / "out"
+    build_report(fixture.path, destination)
+    page = (destination / "report.html").read_bytes()
+    htmlpage.check_html(destination, page)
+    for line in ("No targets are recorded.", "No flags are recorded.", "No evidence is recorded.", "No listed notes file is recorded."):
+        assert f"<p>{line}</p>".encode() in page, line

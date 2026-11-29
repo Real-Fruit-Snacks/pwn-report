@@ -44,6 +44,8 @@ def _inputs(tmp_path):
         ("validate_model", ReportError("injected validation failure")),
         ("_render_markdown", ValueError("injected render failure")),
         ("_copy_member", OSError("injected copy failure")),
+        ("render_html", ValueError("injected page failure")),
+        ("check_html", ReportError("injected page check failure")),
         ("_checksum_bytes", ReportError("injected checksum failure")),
         ("_validate_staging", OSError("injected output validation failure")),
     ],
