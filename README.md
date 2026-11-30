@@ -24,7 +24,8 @@ sha256sum -c --ignore-missing SHA256SUMS.txt && pipx install ./pwn_report-0.1.2-
 - [Sample Report, Selection Rules & Known Issues](docs/USAGE.md)
 - [Full CLI & Selection Guide](docs/guide.md) · [Tested Record & Limits](docs/tested.md)
 - [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+- [Issues](https://github.com/Real-Fruit-Snacks/pwn-report/issues): questions and bug reports
 
 ## License
 
-[MIT](LICENSE)
+Free to use, modify, and share under the [MIT License](LICENSE).
