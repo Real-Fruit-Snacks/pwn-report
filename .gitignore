@@ -4,3 +4,9 @@ __pycache__/
 dist/
 build/
 *.egg-info/
+
+# Local working instructions and environment settings
+AGENTS.md
+AGENTS.override.md
+.env
+.env.local

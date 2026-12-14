@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src &#x27;none&#x27;; img-src &#x27;self&#x27;; style-src &#x27;unsafe-inline&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<meta name="description" content="Read a fictional pwn-report example with two local text files.">
+<link rel="canonical" href="https://real-fruit-snacks.github.io/pwn-report/example/report.html">
+<link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<title>pwn-report sample · alpine — private technical report</title>
+<style>
+:root {
+  color-scheme: dark;
+  --paper: #050507; --panel: #0D0E12; --ink: #F5F7F9; --mute: #B3BAC6; --rule: #30343E;
+  --steel: #74B8E8; --beacon: #FF9254; --wash: #0C1925; --ridge: #245D85;
+  --sans: system-ui, -apple-system, "Segoe UI", "Noto Sans", "DejaVu Sans", sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+}
+:root:has(.theme[open]) {
+  color-scheme: light;
+  --paper: #F5F7F9; --panel: #FFF; --ink: #11151A; --mute: #495360; --rule: #C9D3DE;
+  --steel: #164669; --beacon: #AD3D0A; --wash: #E3F0F9; --ridge: #74B8E8;
+}
+* { box-sizing: border-box; }
+html { background: var(--paper); color: var(--ink); font: 100%/1.55 var(--sans); }
+body {
+  max-width: 72rem; margin: auto; padding: 0 clamp(1rem, 4vw, 3rem) 5rem;
+  overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+}
+p, h1, h2, h3, h4, ul, figure, pre, dl, dd { margin: 0; }
+a { color: var(--steel); text-decoration-thickness: .08em; text-underline-offset: .21em; }
+a:hover, summary:hover { color: var(--beacon); }
+:focus-visible { outline: 3px solid var(--beacon); outline-offset: 3px; }
+:target { scroll-margin-top: 1.25rem; }
+code, pre, h4, .label { font-family: var(--mono); }
+code { color: var(--ink); font-size: .92em; }
+header { position: relative; padding: 1.2rem 0 1.75rem; border-bottom: 1px solid var(--rule); }
+.label { font-size: .8rem; font-weight: 650; text-transform: uppercase; letter-spacing: .065em; color: var(--steel); }
+.mast { display: flex; align-items: center; gap: .7rem; min-height: 2.75rem; padding-right: 9.4rem; }
+.mast::before {
+  content: ""; display: block; width: 1.75rem; height: 1rem; flex: none;
+  background: repeating-linear-gradient(90deg in oklab, var(--beacon) 0 22%, transparent 22% 39%);
+  transform: skewX(-23deg); margin-inline: .22rem;
+}
+.theme { display: none; position: absolute; top: 1.2rem; right: 0; }
+@supports selector(:has(details[open])) {
+  .theme { display: block; }
+  .theme[open] .night { display: inline; }
+  .night, .theme[open] .day { display: none; }
+}
+.theme summary {
+  border: 1px solid var(--steel); border-radius: 4px; min-width: 7rem; justify-content: center; padding: .65rem 1rem; font: .9rem/1.4 var(--sans);
+  list-style: none; color: var(--ink); background: var(--panel);
+}
+.theme summary::-webkit-details-marker { display: none; }
+.theme summary:hover { border-color: var(--beacon); color: var(--beacon); }
+h1 { font-size: clamp(2rem, 5.5vw, 3.8rem); line-height: 1.1; margin: 1.5rem 0; letter-spacing: -.035em; }
+h1 strong { display: block; margin-bottom: .5rem; color: var(--mute); font: 600 .95rem/1.5 var(--sans); letter-spacing: 0; }
+.draft, .privacy { font-size: .95rem; line-height: 1.6; max-width: 78ch; }
+.draft strong { color: var(--beacon); }
+.privacy { margin-top: .55rem; color: var(--mute); }
+nav { padding-top: 1.5rem; }
+nav ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+nav ul, #timeline ul { margin: .6rem 0 0; padding: 0; list-style: none; }
+nav li { counter-increment: link; }
+nav a, .return a, summary { display: flex; align-items: center; gap: .7rem; min-height: 2.75rem; padding: .4rem 0; }
+nav a::before, h2::before { color: var(--mute); font: 500 .82rem/1.3 var(--mono); }
+nav a::before { content: counter(link, decimal-leading-zero); display: inline-block; }
+nav a:hover, nav a:focus-visible { background: var(--wash); }
+main { counter-reset: part; }
+section { padding: 1.85rem 0; counter-increment: part; }
+section + section { border-top: 1px solid var(--rule); }
+h2 { display: flex; align-items: baseline; gap: .75rem; font-size: 1.42rem; line-height: 1.25; margin-bottom: 1rem; }
+h2::before { content: counter(part, decimal-leading-zero); color: var(--beacon); font-size: .95rem; }
+section:target h2 { color: var(--steel); }
+h3 { font-size: 1.1rem; margin: 1.5rem 0 .8rem; color: var(--steel); }
+h4 { font-weight: 600; font-size: 1rem; line-height: 1.5; margin-bottom: 1rem; }
+ul { padding-left: 1.3rem; }
+section li { margin-block: .4rem; }
+section p + ul { margin-block: .5rem; }
+section > p:only-of-type { color: var(--mute); }
+#timeline li { padding: .65rem 0 .65rem 1rem; margin: 0; border-left: 3px solid var(--ridge); }
+dl { display: grid; grid-template-columns: minmax(8.8rem, 25%) minmax(0, 1fr); }
+dt, dd { padding: .5rem 0; }
+dt { color: var(--mute); padding-right: .7rem; }
+dt:not(:first-child), dd:not(:first-of-type) { border-top: 1px solid var(--rule); }
+article {
+  margin-top: 1rem; padding: clamp(.9rem, 2.5vw, 1.45rem); background: var(--panel);
+  border: 1px solid var(--rule); border-radius: 8px;
+}
+article:target { border-color: var(--beacon); }
+article p, figure, article details, pre + p { margin-top: .75rem; }
+article dl { font-size: .925rem; }
+article dd:first-of-type, article dd:nth-of-type(5) { font: .9rem/1.6 var(--mono); }
+img { display: block; max-width: 100%; height: auto; border: 1px solid var(--rule); }
+figcaption { margin-top: .35rem; color: var(--mute); font-size: .94rem; }
+summary { cursor: pointer; color: var(--steel); font-weight: 600; }
+article summary { display: list-item; padding-block: .7rem; }
+pre {
+  white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; font-size: .9rem; line-height: 1.55;
+  background: var(--paper); border-left: 3px solid var(--ridge); tab-size: 8; unicode-bidi: plaintext;
+}
+pre.notes { background: var(--panel); }
+.return { border-top: 1px solid var(--rule); padding-top: 1rem; }
+.return a { width: fit-content; }
+@media screen and (min-width: 54em) {
+  body { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); column-gap: clamp(2rem, 5vw, 4rem); }
+  header { grid-column: 1 / -1; container-type: inline-size; isolation: isolate; }
+  nav { align-self: start; }
+  nav ul { grid-template-columns: 1fr; }
+  header h1, .draft, .privacy { width: 72%; }
+  header::before, header::after, .mast::after {
+    content: ""; position: absolute; z-index: -1; right: 0; bottom: 0; width: 25%; aspect-ratio: 1.5;
+  }
+  header::before {
+    aspect-ratio: 1; width: 13%; right: 5%; bottom: 5.25cqw; border-radius: 50%;
+    background: #F06E2B;
+    background: linear-gradient(in oklab, #FFCF7D, #F06E2B 85%);
+    mask-image: linear-gradient(in oklab, black 52%, transparent 52% 54%, black 54% 60%, transparent 60% 63%,
+      black 63% 68%, transparent 68% 72%, black 72% 76%, transparent 76% 81%, black 81%);
+  }
+  .mast::after {
+    clip-path: polygon(0 100%, 8% 74%, 18% 62%, 30% 39%, 45% 59%, 48% 57%, 57% 71%, 76% 50%, 100% 100%);
+    background: var(--ridge);
+    background: linear-gradient(116deg in oklab, #74B8E8 35%, var(--ridge) 35% 48%, #4884B2 48%);
+  }
+  header::after {
+    clip-path: polygon(0 100%, 18% 83%, 26% 86%, 36% 70%, 47% 81%, 61% 57%, 65% 58%,
+      78% 31%, 90% 54%, 93% 53%, 100% 65%, 100% 100%);
+    background: #164669;
+    background: linear-gradient(119deg in oklab, #164669 47%, #366E97 47% 54%,
+      #245D85 54% 70%, #164669 70% 80%, #103655 80%);
+  }
+}
+@media screen and (min-width: 54em) and (min-height: 30em) {
+  nav { position: sticky; top: .4rem; }
+}
+@media (max-width: 38em) {
+  dl { display: block; }
+  dt { font-size: .875rem; padding-bottom: .1rem; }
+  dd, dd:not(:first-of-type) { padding-top: 0; border: 0; }
+  nav ul { grid-template-columns: 1fr 1fr; gap: 0 .6rem; }
+  nav a { font-size: .92rem; gap: .4rem; }
+  nav a::before { display: none; }
+  .mast { padding-right: 7.25rem; gap: .4rem; }
+  .mast::before { width: 1rem; }
+  .theme summary { padding-inline: .6rem; min-width: 6.7rem; font-size: .85rem; }
+}
+@media (max-width: 18em) {
+  .mast { padding-right: 0; }
+  .theme { position: static; width: fit-content; }
+  nav ul { grid-template-columns: 1fr; }
+}
+@media (forced-colors: active) {
+  header::before, header::after, .mast::before, .mast::after { display: none; }
+  summary { color: ButtonText; }
+}
+@page { margin: 14mm; }
+@media print {
+  :root, :root:has(.theme[open]) {
+    color-scheme: light;
+    --paper: white; --panel: white; --ink: #000; --mute: #363E47; --rule: #BDC5CD;
+    --steel: #164669; --beacon: #933409; --ridge: #164669;
+  }
+  body { padding: 0; font-size: 10pt; max-width: none; line-height: 1.35; }
+  :focus-visible { outline: none; }
+  .theme, nav, .return, .mast::before { display: none; }
+  header { padding-block: 0 1rem; }
+  h1 { margin-block: .5rem; font-size: 24pt; }
+  .mast { padding-right: 0; min-height: 0; }
+  .draft, .privacy { max-width: none; font-size: 10pt; }
+  section { padding-block: .7rem; }
+  h2, h3, h4, dt, summary, header { break-after: avoid; }
+  header, figure, li, article, dd { break-inside: avoid; }
+  h2 { margin-bottom: .4rem; font-size: 14pt; }
+  h3 { margin: .6rem 0; font-size: 12pt; }
+  article { padding: .7rem; margin-top: .6rem; }
+  h4 { margin-bottom: .4rem; }
+  dt, dd, #timeline li { padding-block: .17rem; }
+  pre, article dl, article dd:first-of-type, article dd:nth-of-type(5) { font-size: 9pt; }
+  pre { orphans: 3; widows: 3; padding: 0 0 0 .6rem; }
+  img { max-height: 10cm; object-fit: contain; object-position: left; }
+  article summary { display: none; }
+  article details:not([open])::before { content: "Text folded in the original report."; font-style: italic; }
+}
+</style>
+</head>
+<body>
+<header id="review-status">
+<p class="label mast">Pwn Report</p>
+<details class="theme"><summary><strong class="day">Light theme</strong><strong class="night">Dark theme</strong></summary></details>
+<h1><strong>Private technical report</strong>alpine</h1>
+<p class="draft"><strong>Draft / unreviewed.</strong> No publication approval, severity rating, or finding validity is implied.</p>
+<p class="privacy">It never reads <code>creds.toml</code>, <code>lists/</code>, <code>targets/*/creds/</code> or <code>tooldata/</code>. <code>notes.md</code> and every copied file are as they were and can hold passwords; keep this report private.</p>
+</header>
+<nav id="contents">
+<p class="label">Contents</p>
+<ul>
+<li><a href="#box-summary">Box summary</a></li>
+<li><a href="#targets">Targets</a></li>
+<li><a href="#flags">Flags</a></li>
+<li><a href="#timeline">Timeline</a></li>
+<li><a href="#evidence">Evidence index</a></li>
+<li><a href="#not-in-the-index">Not in the index</a></li>
+<li><a href="#notes">Notes</a></li>
+</ul>
+</nav>
+<main>
+<section id="box-summary">
+<h2>Box summary</h2>
+<dl>
+<dt>Name</dt><dd>alpine</dd>
+<dt>Platform</dt><dd>htb</dd>
+<dt>OS</dt><dd>linux</dd>
+<dt>Difficulty</dt><dd>Not recorded</dd>
+<dt>Status</dt><dd>active</dd>
+<dt>Started</dt><dd>2026-11-14T12:00:00+02:00</dd>
+<dt>Archive kind</dt><dd>finished</dd>
+</dl>
+</section>
+<section id="targets">
+<h2>Targets</h2>
+<p>No targets are recorded.</p>
+</section>
+<section id="flags">
+<h2>Flags</h2>
+<p>No flags are recorded.</p>
+</section>
+<section id="timeline">
+<h2>Timeline</h2>
+<ul>
+<li>2026-11-14T12:00:00+02:00 — File first seen: <a href="#ev_dea34d79bda67da43826f996b6e45bafca72ad6053467f6ee7914da4c003c640">scans/palette.txt</a></li>
+</ul>
+</section>
+<section id="evidence">
+<h2>Evidence index</h2>
+<h3>Unassigned / scans</h3>
+<article id="ev_dea34d79bda67da43826f996b6e45bafca72ad6053467f6ee7914da4c003c640">
+<h4>scans/palette.txt</h4>
+<dl>
+<dt>ID</dt><dd>ev_dea34d79bda67da43826f996b6e45bafca72ad6053467f6ee7914da4c003c640</dd>
+<dt>Target references</dt><dd>None</dd>
+<dt>First seen</dt><dd>2026-11-14T12:00:00+02:00</dd>
+<dt>Size</dt><dd>77 bytes</dd>
+<dt>SHA-256</dt><dd>fb7cb9c083f6da0e630bfcab519d69d3b19213e129d7fe9c820eb3fd7ca6b8a4</dd>
+<dt>File</dt><dd><a href="evidence/scans/palette.txt">copied</a></dd>
+</dl>
+<details><summary>Show the text</summary><pre>
+Alpine palette
+
+Glacial Steel         #1F547A
+Maritime Beacon Orange #F06E2B
+</pre></details>
+</article>
+</section>
+<section id="not-in-the-index">
+<h2>Not in the index</h2>
+<p>No files are held back or outside the index.</p>
+</section>
+<section id="notes">
+<h2>Notes</h2>
+<pre class="notes">
+# Alpine review
+
+This is a fictional reading sample. Both text files were created for this page.
+Check the sunrise illustration at small sizes and print one copy for review.
+</pre>
+<p><a href="evidence/notes.md">Open the copy</a></p>
+<p>Notes are copied unchanged; no summary or generated narrative is supplied.</p>
+</section>
+<p class="return"><a href="#review-status">Back to report title</a></p>
+</main>
+</body>
+</html>

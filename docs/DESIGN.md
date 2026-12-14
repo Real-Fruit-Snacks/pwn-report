@@ -1,34 +1,26 @@
----
-name: The pwn handbook (Cyclorama Dawn v2.1.0)
-description: Unified Cyclorama Dawn v2.1.0 quick-reference handbook for pwn-broker, pwn-shop, pwn-playbooks, and pwn-report
-brand: Real-Fruit-Snacks/rfs-brand v2.1.0
----
+# Pwn Report artwork and reading sample
 
-# Design: the pwn handbook (Cyclorama Dawn `v2.1.0`)
+The document with the folded corner belongs to Pwn Report. The orange check represents a file digest, never approval of a draft. The site uses the Steel and Beacon Orange colors, type and controls from [RFS](https://real-fruit-snacks.github.io/rfs-brand/).
 
-## Concept
+## Artwork
 
-`pwn-broker`, `pwn-shop`, `pwn-playbooks`, and `pwn-report` share one tabbed quick-reference handbook laid inside the Cyclorama Dawn `v2.1.0` shell. The top bar stays pinned outside the scroll viewport (`<body class="rfs-shell">` + `<div class="rfs-scroll-region">`) so the scrollbar never enters the header; below it, the four-tab bar joins flush to laminated checklist cards alongside an animated matte-dark cockpit display.
+- `docs/icon.svg` is the 64-unit source drawing. From the checkout root, regenerate the icon family with `python ../rfs-brand/tools/make-app-icon.py --svg docs/icon.svg --out docs --favicon-pngs` using the RFS v3.1.2 tools.
+- The two `docs/assets/cover-*.svg` files are the master drawings. Each contains outlined lettering and a separate illustration. They supply the README and the landscape at the top of the site. Motion finishes once and respects reduced motion.
+- Use the 1200 × 560 cover PNGs where vector images are unavailable. The 1280 × 640 social crops leave room for link preview trimming. The dark crop is the GitHub preview.
+- `docs/art/make-panel.py` makes the two compact 820 × 328 illustrations for previews up to 640 CSS pixels wide. It reads the SVG masters and needs only the standard library.
 
-## Tokens & Palette
+## Reading sample
 
-Canonical tokens load from `rfs.css` and `rfs-components.css` (`rfs-brand` `v2.1.0`). Dark (`LX 263`, `#050507`) is the explicit default; Light (`LX 512`, `#F5F7F9`) is an opt-in toggle synchronized across RFS tabs via `localStorage['rfs-theme']` with a radial View Transition.
+The [Alpine example](https://real-fruit-snacks.github.io/pwn-report/example/report.html) uses two literal text files from `docs/art/make-example.py`. The generator creates a synthetic archive in a temporary directory, renders the report and checks it. The web copy adds a title prefix, icons, a description, a canonical URL and a no-index directive. The body, styles and policy come from the offline reader. Never substitute a real report.
 
-| Role | Dark (`LX 263`) | Light (`LX 512`) | Use |
-|---|---|---|---|
-| Ground (`--rfs-bg`) | `#050507` | `#F5F7F9` | Scroll canvas behind cards |
-| Card / Under-sheet | `#0D0E12` / `#161820` | `#FFFFFF` / `#E9EEF3` | Laminated checklist sheets & inactive tabs |
-| Display (`--display`) | `#07080B` | `#0D0E12` | Terminal & vim cockpit screen (dark in both themes) |
-| Live step (`--rfs-accent`) | `#FFC247` on `#050507` | `#FFC247` on `#050507` | Active checklist row & display cursor |
-| Fault / Limits (`--rfs-fault`) | `#FF5C6C` | `#B91C2E` | Signal Crimson unchecked/limits & failures |
-| Done (`--rfs-signal`) | `#3DDC97` | `#127247` | Completed checklist ticks & `[ok]` lines |
-| Tab: Broker | `#FF9254` | `#AD3D0A` | Maritime Beacon Orange |
-| Tab: Shop | `#3DDC97` | `#127247` | Signal Mint |
-| Tab: Playbooks | `#74B8E8` | `#164669` | Glacial Steel |
-| Tab: Report | `#FFC247` | `#885800` | Amber Evidence |
+Run these checks from the repository root. Omit `--check` to refresh a generated file after editing its source.
 
-## Typography & Assets
+```sh
+python docs/art/make-panel.py --check
+python docs/art/make-example.py --check
+python -m pytest -q -W error
+```
 
-- Self-hosted variable WOFF2 only (`Big Shoulders Stencil`, `Albert Sans`, `Azeret Mono`, `OFL.txt`) — zero external CDNs.
-- README panels (`docs/assets/panel-{dark,light}.svg`) are generated deterministically by `docs/art/make-panel.py` from `docs/fonts/azeret-mono-latin.woff2` using Cyclorama Dawn `v2.1.0` inks.
-- Shared base of `docs/styles.css` and `docs/script.js` stays identical across all four `pwn-*` repos up to the `this page` marker.
+## Site
+
+The shared handbook styles and controls end at the page-specific comments in `styles.css` and `script.js`. Keep the self-hosted variable fonts with their licenses. Check the folder, Markdown and build log views with scripts enabled and disabled. The reader must remain usable from disk without any website files.

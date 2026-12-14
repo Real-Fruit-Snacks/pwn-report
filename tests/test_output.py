@@ -141,7 +141,7 @@ def test_h06_h08_a01_a02_selected_output_notes_links_and_checksums(tmp_path):
     ]
     assert metadata == {
         "generator": "pwn-report",
-        "generator_version": "0.1.2",
+        "generator_version": "0.1.3",
         "schema_version": 1,
         "profile": "private-technical",
         "box_id": model["box"]["id"],
@@ -251,10 +251,12 @@ def test_free_space_boundary_passes_at_equality_and_fails_one_byte_short(tmp_pat
     required = sum(len(data) for data in _tree_bytes(reference).values()) - len((reference / "report.html").read_bytes())
 
     equal = tmp_path / "equal.report"
-    monkeypatch.setattr(
-        output_module.shutil, "disk_usage", lambda path: SimpleNamespace(free=required)
-    )
+    # The page and the other files have independent sizes. Give each space check
+    # exactly its own requirement, even when the HTML is the larger part.
+    available = iter((required, (reference / "report.html").stat().st_size))
+    monkeypatch.setattr(output_module.shutil, "disk_usage", lambda path: SimpleNamespace(free=next(available)))
     build_report(fixture.path, equal, selection)
+    assert list(available) == []
     assert _tree_bytes(equal) == _tree_bytes(reference)
 
     short = tmp_path / "short.report"

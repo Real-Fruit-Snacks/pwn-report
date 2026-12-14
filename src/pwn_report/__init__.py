@@ -1,6 +1,6 @@
 """Deterministic archive-to-model and private-report builders."""
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 from .output import build_report  # noqa: E402
 from .report import ReportError, build_model  # noqa: E402

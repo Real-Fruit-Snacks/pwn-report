@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -85,8 +86,7 @@ def test_the_panel_job_fails_when_its_tests_skip(tmp_path, summary, passes):
 
 
 def test_every_action_is_pinned_to_a_commit_with_its_version_beside_it():
-    # a tag such as v5 can be moved to other code, and the release workflow's second job can write
-    # to the repository; a commit cannot be moved. The version is in a comment, for whoever reads it
+    # a tag such as v5 can be moved to other code, and publication depends on the exact steps reviewed; a commit cannot be moved. The version is in a comment, for whoever reads it
     pinned = re.compile(r"(?:- )?uses: [\w.-]+/[\w./-]+@[0-9a-f]{40} # v[0-9]+\.[0-9]+\.[0-9]+")
     used = [
         (workflow.name, line.strip())
@@ -94,6 +94,49 @@ def test_every_action_is_pinned_to_a_commit_with_its_version_beside_it():
         for line in workflow.read_text(encoding="utf-8").splitlines()
         if re.match(r"\s*(?:- )?uses:", line)
     ]
-    assert {name for name, _ in used} == {"ci.yml", "links.yml", "release.yml"}
+    assert {name for name, _ in used} == {"ci.yml", "links.yml", "pages.yml", "release.yml"}
     for name, line in used:
         assert pinned.fullmatch(line), f"{name}: {line}"
+
+
+def test_release_jobs_leave_publication_to_the_maintainer():
+    workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    assert "contents: write" not in workflow
+    assert "gh release " not in workflow
+    assert "github.token" not in workflow
+    assert "Check the files against the build" in workflow
+    assert "sha256sum -c SHA256SUMS.txt" in workflow
+    assert 'same SHA256SUMS.txt "$RECORDED_SUMS"' in workflow
+    assert 'same notes.md "$RECORDED_NOTES"' in workflow
+
+
+def test_pages_selects_website_files_only():
+    import shlex
+
+    command = _step("pages.yml", "Stage public files")
+    files = shlex.split(command.replace("\\\n", " ").split("cp --parents", 1)[1])
+    assert files.pop() == "../public/"
+    assert len(set(files)) == len(files)
+    assert {"index.html", "sitemap.xml", "example/report.html", "assets/social-dark.png"} <= set(files)
+    for name in files:
+        source = ROOT / "docs" / name
+        assert source.is_file() and not source.is_symlink()
+        assert source.resolve().is_relative_to((ROOT / "docs").resolve())
+        assert source.suffix in {
+            ".css", ".html", ".ico", ".js", ".png", ".svg", ".webmanifest", ".woff2", ".xml"
+        } or name in {"fonts/OFL.txt", "example/evidence/notes.md", "example/evidence/scans/palette.txt"}
+
+
+@needs_bash
+def test_the_pages_step_preserves_subdirectories(tmp_path):
+    # GNU cp is used by the Ubuntu job.
+    if sys.platform != "linux":
+        pytest.skip("the Pages job runs on Ubuntu")
+    shutil.copytree(ROOT / "docs", tmp_path / "docs")
+    result = _run(tmp_path, _step("pages.yml", "Stage public files"), {})
+    assert result.returncode == 0, result.stderr
+    site = tmp_path / "public"
+    assert (site / "index.html").is_file()
+    assert (site / "example/evidence/scans/palette.txt").is_file()
+    assert (site / "fonts/OFL.txt").is_file()
+    assert not (site / "art").exists()

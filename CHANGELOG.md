@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.3
+
+- Open `report.html` in dark mode or choose a light page. Use the contents beside the report on a wide screen and follow it above the text on a phone.
+- Long paths, digests and preview text wrap within the page. Printing uses a separate light layout. Open the text previews you want to print first.
+- [Read a fictional sample](https://real-fruit-snacks.github.io/pwn-report/example/report.html) before installing. Reports still run without scripts or network access. Notes and copied files may contain private information.
+- The command output, exit codes and report data schema stay the same. The HTML, generator version and associated checksums change in newly created folders.
+
 ## v0.1.2
 
 - Every report has `report.html` beside `report.md`: the same report as a page, to read a box back in a browser. Screenshots are shown as pictures, each copied scan or exploit is in a fold-out with its first 256 KiB, up to 16 MiB of text in all, and the notes are shown as typed. It has no script and loads nothing from the network, and every string from the archive is text. A copy a browser would run, such as an `.html`, `.svg`, `.xml` or `.pdf` file or one that starts with `<`, is not linked: its text is shown and its path given. The page is checked before it is placed, it is listed in `SHA256SUMS`, and the same archive gives the same bytes.

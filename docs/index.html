@@ -1,28 +1,33 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>pwn-report — Private, evidence-linked reports from pwn-broker archives</title>
-<meta name="description" content="Private, evidence-linked reports from pwn-broker archives">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pwn-report · Private reports you can read offline</title>
+<meta name="description" content="Build private, offline reports from pwn-broker archives. Read the report in a browser, print a draft or review the Markdown and file checksums.">
 <link rel="canonical" href="https://real-fruit-snacks.github.io/pwn-report/">
-<meta property="og:title" content="pwn-report — Private, evidence-linked reports from pwn-broker archives">
-<meta property="og:description" content="Private, evidence-linked reports from pwn-broker archives">
 <meta property="og:type" content="website">
+<meta property="og:title" content="Pwn Report · Private reports you can read offline">
+<meta property="og:description" content="Build private, offline reports from pwn-broker archives">
 <meta property="og:url" content="https://real-fruit-snacks.github.io/pwn-report/">
-<meta property="og:image" content="https://real-fruit-snacks.github.io/pwn-report/assets/cover-dark.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="560">
-<meta property="og:image:alt" content="pwn-report: a finished pwn-broker archive goes through pwn-report build and comes out as a private report folder with report.md and evidence/.">
+<meta property="og:image" content="https://real-fruit-snacks.github.io/pwn-report/assets/social-dark.png">
+<meta property="og:image:alt" content="Pwn Report. A folded page and orange check above an alpine lake at sunrise.">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="favicon.ico" sizes="32x32">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest">
+<meta name="twitter:image" content="https://real-fruit-snacks.github.io/pwn-report/assets/social-dark.png">
+<meta name="twitter:image:alt" content="Pwn Report. A folded page and orange check above an alpine lake at sunrise.">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#050507">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="favicon-48.png" sizes="48x48" type="image/png">
+<link rel="icon" href="icon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/albert-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/big-shoulders-stencil-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/azeret-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
 <script>
     // Dark (LX 263) default; opt-in light (LX 512) synced via rfs-theme and color-scheme across RFS pages.
     (function (d) {
@@ -34,24 +39,25 @@
                 if (cs) cs.content = 'light';
             }
         } catch (e) {}
-        if (window.matchMedia && matchMedia('(prefers-reduced-motion: no-preference)').matches) d.classList.add('js-run');
+        d.classList.add("report-js");
     })(document.documentElement);
 </script>
 <link rel="stylesheet" href="rfs.css">
 <link rel="stylesheet" href="rfs-components.css">
 <link rel="stylesheet" href="styles.css">
-<!-- rfs:jsonld -->
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "pwn-report",
-  "description": "Private, evidence-linked reports from pwn-broker archives",
+  "description": "Build private, offline reports from pwn-broker archives",
   "url": "https://real-fruit-snacks.github.io/pwn-report/",
   "sameAs": "https://github.com/Real-Fruit-Snacks/pwn-report",
-  "applicationCategory": "SecurityApplication",
-  "operatingSystem": "Kali Linux",
-  "license": "https://opensource.org/licenses/MIT",
+  "softwareVersion": "0.1.3",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Windows, macOS, Linux",
+  "softwareRequirements": "Python 3.11 or newer",
+  "license": "https://github.com/Real-Fruit-Snacks/pwn-report/blob/main/LICENSE",
   "isAccessibleForFree": true,
   "offers": {
     "@type": "Offer",
@@ -65,69 +71,100 @@
   }
 }
 </script>
-<!-- /rfs:jsonld -->
 </head>
 <body class="rfs-shell is-report">
-<a class="rfs-skip" href="#install">Skip to the install lines</a>
-
-<header class="rfs-shell-header top">
-    <div class="wrap top-inner">
-        <a class="brand" href="./" aria-label="pwn-report, top of the page">
-            <img class="brand-tile" src="icon.svg" alt="" width="28" height="28">
-            <span class="brand-text">PWN-REPORT</span>
-        </a>
-        <nav class="top-nav" aria-label="Links">
-            <a href="#holds">What it holds</a>
-            <a href="#reads">Privacy</a>
-            <a href="https://github.com/Real-Fruit-Snacks/pwn-report">GitHub</a>
-        </nav>
-        <button class="theme-btn" type="button" id="theme" title="Switch to LX 512 light theme">
-            <span class="theme-dot" aria-hidden="true"></span>
-            <span class="sr-only">Theme: </span>
-            <span class="t-dark">LX 263 DARK</span>
-            <span class="t-light">LX 512 LIGHT</span>
-        </button>
-    </div>
+<a class="rfs-skip" href="#main" tabindex="0">Skip to content</a>
+<header class="rfs-shell-header masthead">
+  <div class="wrap bar-inner">
+    <a class="wordmark" href="#main">
+      <img src="icon.svg" width="36" height="36" alt="">Pwn Report
+    </a>
+    <nav aria-label="Page sections" class="nav-links">
+      <a href="#holds">Inside a report</a>
+      <a href="#reads">Privacy</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/Real-Fruit-Snacks/pwn-report">GitHub <svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-sm"><use href="rfs-icons.svg#rfs-i-arrow-up-right"></use></svg></a>
+    </nav>
+    <button type="button" class="icon-key" id="theme" hidden data-rfs-icon-click>
+      <svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live sun"><use href="rfs-icons.svg#rfs-i-sun"></use></svg><svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live moon"><use href="rfs-icons.svg#rfs-i-moon"></use></svg>
+    </button>
+  </div>
 </header>
 
-<div class="rfs-scroll-region page-scroll" id="page-scroll">
-<div class="wrap tabbar">
-    <nav aria-label="The pwn set">
-        <ul class="tabs">
-            <li><a class="t-broker" href="https://real-fruit-snacks.github.io/pwn-broker/">Broker<small>the box</small></a></li>
-            <li><a class="t-shop" href="https://real-fruit-snacks.github.io/pwn-shop/">Shop<small>its tools</small></a></li>
-            <li><a class="t-books" href="https://real-fruit-snacks.github.io/pwn-playbooks/">Playbooks<small>its notes</small></a></li>
-            <li><a class="t-report" href="./" aria-current="page">Report<small>its evidence</small></a></li>
-        </ul>
-    </nav>
-</div>
-
-<main class="wrap stack">
-<section class="card first" aria-labelledby="top-h">
-    <p class="runhead"><b>pwn-report 0.1.2</b><span>Python 3.11+ · standard library only</span><span>MIT</span></p>
-    <div class="hero">
-        <div>
-            <h1 class="title" id="top-h">pwn-report</h1>
-            <p class="lead">Private, evidence-linked reports from pwn-broker archives</p>
-            <p class="sub"><a href="https://real-fruit-snacks.github.io/pwn-broker/">pwn-broker</a> keeps a box's targets, notes, credentials and files in order, and ends with one archive. pwn-report reads that archive and writes a report folder beside it: the box, its targets and flags, a timeline taken from the archive's own records, and an index of every scan, screenshot, exploit, loot file and recording, each with its SHA-256 and a link to its copy. It never runs anything from the archive, never contacts the network, and never changes the archive.</p>
-            <ol class="ck steps" id="report-ck" aria-label="A report, built and checked">
-                <li id="install" data-state="todo"><span class="box" aria-hidden="true"></span><span class="ch">Install</span><span class="ld" aria-hidden="true"></span><span class="rs">With pipx</span>
-                    <div class="act"><div class="rfs-code-card"><div class="rfs-code-head"><span class="rfs-badge b-steel"><span class="k">[sh]</span> pipx install</span><button class="copy" type="button" data-copy="curl -fsSLO https://github.com/Real-Fruit-Snacks/pwn-report/releases/download/v0.1.2/pwn_report-0.1.2-py3-none-any.whl&#10;curl -fsSLO https://github.com/Real-Fruit-Snacks/pwn-report/releases/download/v0.1.2/SHA256SUMS.txt&#10;sha256sum -c --ignore-missing SHA256SUMS.txt&#10;pipx install ./pwn_report-0.1.2-py3-none-any.whl">Copy</button></div><pre class="rfs-code-block"><code><span class="rfs-tok-kw">curl</span> <span class="rfs-tok-fn">-fsSLO</span> <span class="rfs-tok-str">https://github.com/Real-Fruit-Snacks/pwn-report/releases/download/v0.1.2/pwn_report-0.1.2-py3-none-any.whl</span>
-<span class="rfs-tok-kw">curl</span> <span class="rfs-tok-fn">-fsSLO</span> <span class="rfs-tok-str">https://github.com/Real-Fruit-Snacks/pwn-report/releases/download/v0.1.2/SHA256SUMS.txt</span>
-<span class="rfs-tok-kw">sha256sum</span> <span class="rfs-tok-fn">-c --ignore-missing</span> <span class="rfs-tok-str">SHA256SUMS.txt</span>
-<span class="rfs-tok-kw">pipx</span> <span class="rfs-tok-fn">install</span> <span class="rfs-tok-str">./pwn_report-0.1.2-py3-none-any.whl</span></code></pre></div></div>
-                    <p class="why">Python 3.11 or later, standard library only, on Linux, Windows or macOS. Each release has a wheel and its SHA-256 in <code>SHA256SUMS.txt</code>. On Kali, <code>pipx</code> comes from <code>sudo apt install pipx</code>. Elsewhere, install the same wheel into a virtual environment with <code>python -m pip install pwn_report-0.1.2-py3-none-any.whl</code>. In a pwn-broker box, <code>tool install report</code> gets it from pwn-shop, and from pwn-broker 0.1.12 <code>finish</code> builds the report by itself.</p></li>
-                <li data-step="2" data-state="done"><span class="box" aria-hidden="true"></span><span class="ch">Build the report</span><span class="ld" aria-hidden="true"></span><span class="rs">Beside the archive</span></li>
-                <li data-step="3" data-state="done"><span class="box" aria-hidden="true"></span><span class="ch">Build it again</span><span class="ld" aria-hidden="true"></span><span class="rs">Not replaced</span></li>
-                <li data-step="4" data-state="done"><span class="box" aria-hidden="true"></span><span class="ch">Credential files</span><span class="ld" aria-hidden="true"></span><span class="rs">Held back</span></li>
-            </ol>
-            <p class="closeout">Report filed</p>
+<div class="rfs-scroll-region" id="page-scroll" tabindex="-1">
+<main id="main" tabindex="-1">
+  <div class="intro-band">
+    <div class="wrap opening">
+      <div class="pitch">
+        <p class="overline">Real-Fruit-Snacks</p>
+        <h1 id="top-h">Pwn Report</h1>
+        <p>Turn a saved pwn-broker archive into a private report. Read the timeline, check the files and print a draft without going online.</p>
+        <div class="actions">
+          <a class="rfs-btn rfs-btn-beacon" href="example/report.html">Open sample report <svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-sm"><use href="rfs-icons.svg#rfs-i-arrow-right"></use></svg></a>
+          <a class="rfs-btn" href="#install"><svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-sm"><use href="rfs-icons.svg#rfs-i-download"></use></svg> Install</a>
         </div>
+        <p class="facts"><span>Python 3.11+</span> <span>Windows, macOS and Linux</span></p>
+      </div>
+      <div class="vista" aria-hidden="true">
+        <img class="view-dark" src="assets/cover-dark.svg" width="1200" height="560" alt="" fetchpriority="high">
+        <img class="view-light" src="assets/cover-light.svg" width="1200" height="560" alt="" loading="lazy">
+      </div>
+    </div>
+  </div>
 
-        <figure class="display" aria-labelledby="session-cap">
-            <div class="screenbox">
-                <p class="bar" aria-hidden="true"><b>Session</b><span>~/pwn-broker/wrapped</span></p>
-<pre class="screen" id="screen" tabindex="0" aria-label="pwn-report building a report, refusing to build it again over the first, and grep in its report.md"><code><span class="ln"><span class="p">$</span> <span class="t">cd ~/pwn-broker/wrapped</span></span>
+  <section class="wrap chapter" id="holds" aria-labelledby="holds-h">
+    <div class="chapter-title">
+      <p class="overline">Inside a report</p>
+      <h2 id="holds-h">One folder, several ways to read it</h2>
+      <p>The <a href="example/report.html">Alpine sample</a> uses two fictional text files. Your own report stays on your computer. This page accepts no uploads.</p>
+    </div>
+    <div class="choose" role="group" aria-label="Report view" hidden>
+      <button type="button" aria-controls="files" aria-pressed="true"><svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live"><use href="rfs-icons.svg#rfs-i-folder"></use></svg> Files</button>
+      <button type="button" aria-controls="markdown" aria-pressed="false"><svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live"><use href="rfs-icons.svg#rfs-i-file"></use></svg> Markdown</button>
+      <button type="button" aria-controls="session" aria-pressed="false"><svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live"><use href="rfs-icons.svg#rfs-i-terminal"></use></svg> Build log</button>
+    </div>
+    <div class="proof" id="files">
+      <ul class="file-index">
+        <li><svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-lg"><use href="rfs-icons.svg#rfs-i-globe"></use></svg><div><h3>report.html</h3><p>Read the draft offline. Open text previews before printing if you want them on paper.</p></div></li>
+        <li><svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-lg"><use href="rfs-icons.svg#rfs-i-file"></use></svg><div><h3>report.md</h3><p>Read the same sections in a text editor. Follow links to the copies in this folder.</p></div></li>
+        <li><svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-lg"><use href="rfs-icons.svg#rfs-i-file-code"></use></svg><div><h3>report.json</h3><p>Look up a source path, file size or SHA-256 digest in the structured record.</p></div></li>
+        <li><svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-lg"><use href="rfs-icons.svg#rfs-i-sliders"></use></svg><div><h3>report.toml</h3><p>Find the generator version and the fingerprints of the archive and selection.</p></div></li>
+        <li><svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-lg"><use href="rfs-icons.svg#rfs-i-folder"></use></svg><div><h3>evidence/</h3><p>Keep the copied files beside the reports so their relative links still work.</p></div></li>
+        <li><svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-lg"><use href="rfs-icons.svg#rfs-i-shield-check"></use></svg><div><h3>SHA256SUMS</h3><p>Check whether a file has changed since the report was created.</p></div></li>
+      </ul>
+    </div>
+    <div class="proof split" id="markdown">
+      <div>
+        <h3>Read the review status first</h3>
+        <p>This excerpt comes from the fictional Forest test. The status and privacy note appear before the technical details in every draft.</p>
+        <a href="https://github.com/Real-Fruit-Snacks/pwn-report/blob/main/docs/guide.md#what-a-report-folder-holds">Read the format guide <svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-sm"><use href="rfs-icons.svg#rfs-i-arrow-up-right"></use></svg></a>
+      </div>
+      <div class="rfs-code-card">
+        <div class="rfs-code-head"><span class="rfs-badge b-steel"><span class="k">[md]</span> report.md</span></div>
+        <pre class="md-buf" id="md"><code><span class="h"># forest — private technical report</span>
+
+<span class="h">## Review status</span>
+
+**Draft / unreviewed.** No publication approval, severity rating, or finding validity is implied.
+
+It never reads `creds.toml`, `lists/`, `targets/*/creds/` or `tooldata/`. `notes.md` and every copied file are as they were and can hold passwords; keep this report private.
+
+<span class="eob">…</span></code></pre>
+      </div>
+    </div>
+    <div class="proof split" id="session">
+      <div>
+        <h3>What the messages mean</h3>
+        <p>The same test runs twice. The second run stops because a report already exists.</p>
+        <ol class="results" id="report-ck">
+          <li data-step="2"><strong>Created</strong> The folder is ready to read.</li>
+          <li data-step="3"><strong>Kept</strong> The first report stays intact.</li>
+          <li data-step="4"><strong>Excluded</strong> The draft lists files it skipped.</li>
+        </ol>
+      </div>
+      <div class="rfs-code-card">
+        <div class="rfs-code-head"><span class="rfs-badge b-steel"><span class="k">[sh]</span> Test session</span></div>
+        <pre class="screen" id="screen"><code><span class="ln"><span class="p">$</span> <span class="t">cd ~/reports</span></span>
 <span class="ln"><span class="p">$</span> <span class="t">pwn-report build 2026-11-14_htb_forest.finished.tar.gz</span></span>
 <span class="ln s" data-step="2">ok    report 2026-11-14_htb_forest.finished.report</span>
 <span class="ln"><span class="p">$</span> <span class="t">pwn-report build 2026-11-14_htb_forest.finished.tar.gz</span></span>
@@ -137,161 +174,111 @@
 <span class="ln o">- creds.toml: held back</span>
 <span class="ln o">- lists/: 1 file, held back</span>
 <span class="ln o">- targets/dc01/creds/: 1 file, held back</span>
-<span class="ln o" data-step="4">- tooldata/: 1 file, held back</span>
-<span class="ln end"><span class="p">$</span> <span class="cursor"></span></span></code></pre>
-            </div>
-            <figcaption>
-                <p class="cap" id="session-cap">One report, built, refused a second time, and searched. Not a recording, and nothing typed by hand: <code>docs/art/make-panel.py</code> builds the full test archive from pwn-report's suite (box forest, target dc01, finished) in a folder of its own and runs pwn-report 0.1.2 on it there; every line is what that run printed, or what <code>grep</code> finds in its <code>report.md</code>, and a test fails if this page and the run differ. The commands are typed as they would be in <code>~/pwn-broker/wrapped</code>.</p>
-                <button class="replay" type="button" data-replay="screen" hidden>Replay</button>
-            </figcaption>
-        </figure>
+<span class="ln o" data-step="4">- tooldata/: 1 file, held back</span></code></pre>
+      </div>
     </div>
-</section>
+  </section>
 
-<section class="card ref" id="holds" aria-labelledby="holds-h">
-    <div class="holds">
-        <div>
-            <h2 id="holds-h">What a report holds</h2>
-            <p class="intro">The folder is made beside the archive and named after it, or wherever <code>-o</code> says. An existing folder is never replaced, so a report you have edited is safe. <code>report.md</code> has eight sections, in order: review status, box summary, targets, flags, timeline, evidence index, what is not in the index, and notes. <code>report.html</code> is the same report as a page to read in a browser, with the screenshots shown and each scan's text a click away.</p>
-            <ul class="ck spec" aria-label="The report folder">
-                <li><span class="ch"><code>report.md</code></span><span class="ld" aria-hidden="true"></span><span class="rs">What to read</span></li>
-                <li><span class="ch"><code>report.html</code></span><span class="ld" aria-hidden="true"></span><span class="rs">To read in a browser</span>
-                    <p class="why">The same report as a page: screenshots as pictures, scans in fold-outs, the notes as typed. No script, and nothing loaded from the network.</p></li>
-                <li><span class="ch"><code>report.json</code></span><span class="ld" aria-hidden="true"></span><span class="rs">As data</span>
-                    <p class="why">The same facts as data, with every source path and SHA-256.</p></li>
-                <li><span class="ch"><code>report.toml</code></span><span class="ld" aria-hidden="true"></span><span class="rs">What built it</span>
-                    <p class="why">Versions, the archive's SHA-256, and the selection's when one was given.</p></li>
-                <li><span class="ch"><code>SHA256SUMS</code></span><span class="ld" aria-hidden="true"></span><span class="rs">Every file</span>
-                    <p class="why">The SHA-256 of every other file in the folder.</p></li>
-                <li><span class="ch"><code>evidence/</code></span><span class="ld" aria-hidden="true"></span><span class="rs">The copies</span>
-                    <p class="why">Copies of the scans, screenshots, exploits and notes it links, at their paths inside the box.</p></li>
-            </ul>
+  <section class="wrap chapter split" id="reads" aria-labelledby="reads-h">
+    <div class="chapter-title">
+      <p class="overline">Privacy</p>
+      <h2 id="reads-h">Keep the folder private</h2>
+      <p>The report describes a saved archive. It does not redact personal information, rate findings or approve a draft for sharing.</p>
+      <p><a href="https://github.com/Real-Fruit-Snacks/pwn-report/blob/main/docs/guide.md#what-goes-in">Read the file rules <svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-sm"><use href="rfs-icons.svg#rfs-i-arrow-up-right"></use></svg></a></p>
+    </div>
+    <div class="notice">
+      <svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-lg"><use href="rfs-icons.svg#rfs-i-lock"></use></svg>
+      <div>
+        <h3>What the reader leaves out</h3>
+        <p>It never reads <code>creds.toml</code>, <code>lists/</code>, <code>targets/*/creds/</code> or <code>tooldata/</code>. <code>notes.md</code> and every copied file are as they were and can hold passwords; keep this report private.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap chapter" id="install" aria-labelledby="install-h">
+    <div class="chapter-title">
+      <p class="overline">Install</p>
+      <h2 id="install-h">Set up pwn-report 0.1.3</h2>
+      <p>Use a virtual environment with Python 3.11 or newer. The app uses the standard library and runs offline once installed.</p>
+    </div>
+    <ol class="install-steps">
+      <li class="split">
+        <div><h3>Download and check the wheel</h3>
+          <p>Save the wheel and <code>SHA256SUMS.txt</code> in the same directory. <a href="https://github.com/Real-Fruit-Snacks/pwn-report/blob/main/docs/guide.md#install">Compare the checksum</a> before you install.</p>
         </div>
-        <figure class="display" aria-labelledby="md-cap">
-            <div class="screenbox">
-                <p class="bar" aria-hidden="true"><b>report.md</b><span>cut short</span></p>
-<pre class="md-buf" id="md" tabindex="0" aria-labelledby="md-cap"><code><span class="h"># forest — private technical report</span>
-
-<span class="h">## Review status</span>
-
-**Draft / unreviewed.** No publication approval, severity rating, or finding validity is implied.
-
-It never reads `creds.toml`, `lists/`, `targets/*/creds/` or `tooldata/`. `notes.md` and every copied file are as they were and can hold passwords; keep this report private.
-
-<span class="eob">…</span>
-<span class="h">## Evidence index</span>
-<span class="eob">…</span>
-<span class="h">#### targets/dc01/loot/SAM.bak</span>
-
-- ID: ev\_bc7ee57343e110eba66f4bc729a64e1922dfec1ff6e1d624898b60f96569bd28
-- Target references: dc01
-- First seen: 2026-11-14T12:15:00+02:00
-- Size: 19 bytes
-- SHA-256: ec17298030b69ac95089102768c112ac3f399094b7aa9252aa56c62449c1b016
-- File: not copied; loot is indexed only unless a selection includes it
-<span class="eob">…</span>
-<span class="h">#### targets/dc01/scans/nmap.txt</span>
-
-- ID: ev\_ec11985e16f7360bc601b7335195e0ac6409fe3e386a3ebfc1ca74d1a53583f1
-- Target references: dc01
-- First seen: 2026-11-14T12:15:00+02:00
-- Size: 9 bytes
-- SHA-256: 0b28fdc685b67a63a58917a81879ddd8384a523803430462cf1ed620bdb9ca6d
-- File: [copied](evidence/targets/dc01/scans/nmap.txt)
-<span class="eob">…</span>
-<span class="h">## Not in the index</span>
-
-Held back, never read or copied:
-
-- creds.toml: held back
-- lists/: 1 file, held back
-- targets/dc01/creds/: 1 file, held back
-- tooldata/: 1 file, held back
-<span class="eob">…</span></code></pre>
-            </div>
-            <figcaption>
-                <p class="cap" id="md-cap"><code>report.md</code> from the session above, cut short where it shows <span aria-hidden="true">…</span><span class="sr-only">an ellipsis</span>: its title, the review status, two entries of the evidence index, one copied and one only indexed, and the places held back. The lines are the file's own, checked against the same run as the session.</p>
-            </figcaption>
-        </figure>
-    </div>
-</section>
-
-<section class="card ref" id="reads" aria-labelledby="reads-h">
-    <h2 id="reads-h">What it reads, and what it never does</h2>
-    <div class="cols">
-        <ul class="ck spec" aria-label="What it reads">
-            <li><span class="ch">Every listed file</span><span class="ld" aria-hidden="true"></span><span class="rs">Accounted for</span>
-                <p class="why">Scans, screenshots and exploits are indexed and copied. Loot, recordings and a target's <code>files/</code> and <code>upload/</code> are indexed and not copied unless a selection file includes them. Anything else is listed by its path under <code>Not in the index</code>.</p></li>
-            <li><span class="ch">Credential files</span><span class="ld" aria-hidden="true"></span><span class="rs">Stay out</span>
-                <p class="why">It never reads <code>creds.toml</code>, <code>lists/</code>, <code>targets/*/creds/</code> or <code>tooldata/</code>. <code>notes.md</code> and every copied file are as they were and can hold passwords; keep this report private. Each held-back place is named with its count of files, nothing more, and a selection file that names one is refused.</p></li>
-        </ul>
-        <ul class="ck spec" aria-label="What it never does">
-            <li><span class="ch">The archive</span><span class="ld" aria-hidden="true"></span><span class="rs">Checked, not trusted</span>
-                <p class="why">Every file the report uses has the size and SHA-256 the archive's manifest gives, or the build stops. Links, devices, paths that leave the box and archives past pwn-broker's own limits are refused before anything is read.</p></li>
-            <li><span class="ch">Running, the network</span><span class="ld" aria-hidden="true"></span><span class="rs">Never</span>
-                <p class="why">Archived files are read as bytes. There is no network code at all. The same archive gives the same report, byte for byte.</p></li>
-        </ul>
-    </div>
-</section>
-
-<section class="card ref" id="select" aria-labelledby="select-h">
-    <h2 id="select-h">Choosing what goes in</h2>
-    <p class="intro">A selection file adds captions and alt text and decides which indexed files are copied. Build with <code>pwn-report build &lt;archive&gt; --select selection.toml</code>. The <a href="https://github.com/Real-Fruit-Snacks/pwn-report/blob/main/docs/guide.md#a-selection-file">guide</a> has every field, and <a href="https://github.com/Real-Fruit-Snacks/pwn-report/blob/main/docs/selection.example.toml">docs/selection.example.toml</a> is a full one.</p>
-    <div class="rfs-code-card">
-        <div class="rfs-code-head">
-            <span class="rfs-badge b-beacon"><span class="k">[toml]</span> selection.toml</span>
-            <button class="copy" type="button" data-copy="schema = 1&#10;&#10;[[rule]]&#10;path = &quot;targets/dc01/loot/ntds.dit&quot;&#10;include = true&#10;caption = &quot;NTDS.dit copied off DC01 with the backup operator's rights&quot;">Copy</button>
+        <div class="actions download-actions">
+          <a class="rfs-btn rfs-btn-beacon" href="https://github.com/Real-Fruit-Snacks/pwn-report/releases/download/v0.1.3/pwn_report-0.1.3-py3-none-any.whl"><svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-sm"><use href="rfs-icons.svg#rfs-i-download"></use></svg> Download wheel</a>
+          <a class="rfs-btn" href="https://github.com/Real-Fruit-Snacks/pwn-report/releases/download/v0.1.3/SHA256SUMS.txt">Checksums <svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-sm"><use href="rfs-icons.svg#rfs-i-download"></use></svg></a>
+          <a href="https://github.com/Real-Fruit-Snacks/pwn-report/releases/tag/v0.1.3">Release notes <svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-sm"><use href="rfs-icons.svg#rfs-i-arrow-up-right"></use></svg></a>
         </div>
-        <pre class="rfs-code-block"><code><span class="rfs-tok-kw">schema</span> = <span class="rfs-tok-num">1</span>
+      </li>
+      <li class="split">
+        <div><h3>Install the local file</h3>
+          <p>In the download directory, run these commands. The version line should read <code>pwn-report 0.1.3</code>.</p>
+        </div>
+        <div class="rfs-code-card">
+        <div class="rfs-code-head"><span class="rfs-badge b-steel"><span class="k">[sh]</span> Install</span><button type="button" class="snippet-copy" hidden data-rfs-icon-click><svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-sm"><use href="rfs-icons.svg#rfs-i-copy"></use></svg><span>Copy</span></button></div>
+        <pre class="rfs-code-block"><code><span class="rfs-tok-kw">python</span> -m pip install --no-index <span class="rfs-tok-str">./pwn_report-0.1.3-py3-none-any.whl</span>
+<span class="rfs-tok-kw">pwn-report</span> --version</code></pre>
+      </div>
+      </li>
+      <li class="split">
+        <div><h3>Open a private draft</h3>
+          <p>Replace the example name with your finished or exported archive. Open <code>report.html</code> in the new folder beside it.</p>
+        </div>
+        <div class="rfs-code-card">
+        <div class="rfs-code-head"><span class="rfs-badge b-steel"><span class="k">[sh]</span> Example</span><button type="button" class="snippet-copy" hidden data-rfs-icon-click><svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-sm"><use href="rfs-icons.svg#rfs-i-copy"></use></svg><span>Copy</span></button></div>
+        <pre class="rfs-code-block"><code><span class="rfs-tok-kw">pwn-report</span> build <span class="rfs-tok-str">alpine.finished.tar.gz</span></code></pre>
+      </div>
+      </li>
+    </ol>
+  </section>
 
-<span class="rfs-tok-fn">[[rule]]</span>
-<span class="rfs-tok-kw">path</span> = <span class="rfs-tok-str">"targets/dc01/loot/ntds.dit"</span>
-<span class="rfs-tok-kw">include</span> = <span class="rfs-tok-num">true</span>
-<span class="rfs-tok-kw">caption</span> = <span class="rfs-tok-str">"NTDS.dit copied off DC01 with the backup operator's rights"</span></code></pre>
+  <section class="wrap chapter split" aria-labelledby="reference">
+    <div class="chapter-title">
+      <p class="overline">Reference</p>
+      <h2 id="reference">Before you print</h2>
+      <p>Expand the text you want on paper. Use your browser’s print preview to check the result and turn off headers and footers if they include a private path.</p>
     </div>
-</section>
-
-<section class="card ref" id="tested" aria-labelledby="tested-h">
-    <h2 id="tested-h">Tested on</h2>
-    <p class="intro">Every check below passed except the last, which has not been run. The full record, with counts, versions and dates, is in <a href="https://github.com/Real-Fruit-Snacks/pwn-report/blob/main/docs/tested.md">docs/tested.md</a>.</p>
-    <div class="cols">
-        <ul class="ck" aria-label="Checks run">
-            <li data-state="done"><span class="box" aria-hidden="true"></span><span class="ch">The unit suite</span><span class="ld" aria-hidden="true"></span><span class="rs">Passed</span>
-                <p class="why">On Windows 11 under Python 3.13, with warnings treated as errors and the network blocked in every test.</p></li>
-            <li data-state="done"><span class="box" aria-hidden="true"></span><span class="ch">Archives pwn-broker made</span><span class="ld" aria-hidden="true"></span><span class="rs">Passed</span>
-                <p class="why">Made by pwn-broker 0.1.14's own code: a box with no targets and nothing typed at its os and difficulty, and a full box exported and finished. Each report builds twice to identical bytes, with no byte of a held-back file in it.</p></li>
-            <li data-state="done"><span class="box" aria-hidden="true"></span><span class="ch">A release, built twice</span><span class="ld" aria-hidden="true"></span><span class="rs">Same bytes</span>
-                <p class="why">With the locked build tools, two builds of the same commit gave the same sdist and wheel, and the wheel check accepted the wheel.</p></li>
-        </ul>
-        <ul class="ck" aria-label="CI and remaining checks">
-            <li data-state="done"><span class="box" aria-hidden="true"></span><span class="ch">CI</span><span class="ld" aria-hidden="true"></span><span class="rs">Passed</span>
-                <p class="why">On Ubuntu 24.04 under Python 3.11, 3.12, 3.13 and 3.14, Windows Server 2025 and macOS 15, plus the pwn-broker compatibility job, the README panel job and two reproducible builds.</p></li>
-            <li data-state="done"><span class="box" aria-hidden="true"></span><span class="ch">The release in Kali</span><span class="ld" aria-hidden="true"></span><span class="rs">Passed</span>
-                <p class="why">As a normal user, in Kali under WSL 2: the wheel downloaded from the release, checked against the release's checksums, installed on its own, and a report built from each box pwn-broker made.</p></li>
-            <li data-state="no"><span class="box" aria-hidden="true"></span><span class="ch">Kali outside WSL</span><span class="ld" aria-hidden="true"></span><span class="rs">Not run</span>
-                <p class="why">On its own machine or in a virtual machine.</p></li>
-        </ul>
+    <div class="answers">
+      <details id="select">
+        <summary>Can I choose which files to copy? <svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-sm"><use href="rfs-icons.svg#rfs-i-chevron-down"></use></svg></summary>
+        <p>A selection file sets captions, alt text and which indexed files to copy. It cannot override the exclusions above. <a href="https://github.com/Real-Fruit-Snacks/pwn-report/blob/main/docs/guide.md#a-selection-file">Read about selections</a>.</p>
+      </details>
+      <details id="tested">
+        <summary>Where can I read a report? <svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-sm"><use href="rfs-icons.svg#rfs-i-chevron-down"></use></svg></summary>
+        <p>Use a browser on Windows, macOS or Linux. Keep the folder together when you move it. The reader opens in dark mode and supports a light theme in modern browsers. <a href="https://github.com/Real-Fruit-Snacks/pwn-report/blob/main/docs/tested.md">See test history</a>.</p>
+      </details>
+      <details id="issues">
+        <summary>What can a draft leave out? <svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-sm"><use href="rfs-icons.svg#rfs-i-chevron-down"></use></svg></summary>
+        <p>Unlisted files do not appear. A preview shows up to 256 KiB per text file and 16 MiB in total. Notes have a separate 4 MiB preview limit. <a href="https://github.com/Real-Fruit-Snacks/pwn-report/blob/main/docs/USAGE.md#known-issues">See known limits</a>.</p>
+      </details>
     </div>
-</section>
-
-<section class="card ref limits" id="issues" aria-labelledby="issues-h">
-    <h2 id="issues-h">Known issues</h2>
-    <ul class="plain">
-        <li>A private report by design: there is no public writeup mode, no redaction of notes or scans, and no secret scanning. Read <a href="#reads">what it reads</a> before sharing one.</li>
-        <li>No findings, severities or narrative: the report states what the archive records.</li>
-        <li>On Windows, a path longer than 260 characters fails with the system's own message.</li>
-        <li>Files in the archive that its manifest does not list leave no trace in the report. pwn-broker lists every file except its own bookkeeping, and warns about any whose name is not UTF-8.</li>
-    </ul>
-</section>
+  </section>
 </main>
-
-<footer class="wrap foot">
-    <p>MIT. Not affiliated with Hack The Box.</p>
-    <p><a href="https://github.com/Real-Fruit-Snacks/pwn-report">Source</a> · <a href="https://github.com/Real-Fruit-Snacks/pwn-report/blob/main/docs/guide.md">Guide</a> · <a href="https://github.com/Real-Fruit-Snacks/pwn-report/blob/main/CHANGELOG.md">Changelog</a> · <a href="https://github.com/Real-Fruit-Snacks/pwn-report/blob/main/SECURITY.md">Security</a> · <a href="https://real-fruit-snacks.github.io/">RFS</a></p>
+<footer class="end">
+  <div class="wrap">
+    <div class="end-links">
+      <a class="wordmark" href="#main"><img src="icon.svg" width="32" height="32" alt="">Pwn Report</a>
+      <a href="https://github.com/Real-Fruit-Snacks/pwn-report/blob/main/docs/guide.md">Guide</a>
+      <a href="https://github.com/Real-Fruit-Snacks/pwn-report/issues">Issues</a>
+      <a href="https://github.com/Real-Fruit-Snacks/pwn-report/blob/main/LICENSE">MIT license</a>
+      <a href="https://github.com/Real-Fruit-Snacks/pwn-report">GitHub <svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-sm"><use href="rfs-icons.svg#rfs-i-arrow-up-right"></use></svg></a>
+    </div>
+    <nav class="handbook" aria-label="Handbook">
+      <p>Handbook</p>
+      <ul class="tabs">
+            <li><a class="t-broker" href="https://real-fruit-snacks.github.io/pwn-broker/">Broker<small>the box</small></a></li>
+            <li><a class="t-shop" href="https://real-fruit-snacks.github.io/pwn-shop/">Shop<small>its tools</small></a></li>
+            <li><a class="t-books" href="https://real-fruit-snacks.github.io/pwn-playbooks/">Playbooks<small>its notes</small></a></li>
+            <li><a class="t-report" href="./" aria-current="page">Report<small>its evidence</small></a></li>
+        </ul>
+    </nav>
+  </div>
 </footer>
 </div>
-
 <div id="rfs-toast" class="rfs-toast is-ok" popover="manual" role="status" aria-live="polite"></div>
+<script src="rfs-motion.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

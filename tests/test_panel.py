@@ -1,7 +1,6 @@
 """docs/art/make-panel.py: the same bytes on every run, the committed SVG files are its output, and
 its check mode fails when they are not."""
 
-import importlib.util
 import shutil
 import subprocess
 import sys
@@ -10,11 +9,6 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-
-pytestmark = pytest.mark.skipif(
-    importlib.util.find_spec("fontTools") is None or importlib.util.find_spec("brotli") is None,
-    reason="needs docs/art/requirements.txt (fonttools and brotli)",
-)
 
 PANELS = ("panel-dark.svg", "panel-light.svg")
 
@@ -34,13 +28,12 @@ def draw(root: Path) -> dict[str, bytes]:
 
 @pytest.fixture
 def copy(tmp_path):
-    """The script, its fonts, this checkout's pwn-report and the suite's archive builder, in a
-    folder of their own."""
-    for part in ("docs/art", "docs/fonts", "src/pwn_report"):
-        shutil.copytree(ROOT / part, tmp_path / part, ignore=shutil.ignore_patterns("__pycache__"))
-    (tmp_path / "tests").mkdir()
-    shutil.copy(ROOT / "tests" / "fixtures.py", tmp_path / "tests" / "fixtures.py")
-    (tmp_path / "docs" / "assets").mkdir()
+    """Only the generator and both master drawings are needed."""
+    shutil.copytree(ROOT / "docs/art", tmp_path / "docs/art")
+    assets = tmp_path / "docs/assets"
+    assets.mkdir()
+    for theme in ("dark", "light"):
+        shutil.copy(ROOT / "docs/assets" / f"cover-{theme}.svg", assets)
     return tmp_path
 
 
@@ -65,3 +58,13 @@ def test_the_check_passes_on_fresh_panels_and_fails_on_stale_ones(copy):
     assert b'role="image"' in stale.read_bytes(), "the check must not rewrite the panel"
     stale.unlink()
     assert run(copy, "--check").returncode == 1
+
+def test_the_panels_are_self_contained():
+    from xml.etree import ElementTree as ET
+
+    for name in PANELS:
+        panel = ET.parse(ROOT / "docs" / "assets" / name).getroot()
+        assert panel.get("viewBox") == "0 0 820 328"
+        assert panel.find(".//*[@id='lettering']") is not None
+        assert panel.find(".//*[@id='art-object']") is not None
+        assert not any(e.tag.split("}")[-1] in {"script", "image", "text", "use"} for e in panel.iter())

@@ -16,13 +16,7 @@ python -m venv .venv
 
 The suite blocks the network in every test and uses only synthetic archives with canary values. Never add real box data to it. The tests that read `report.md` back as a Markdown viewer would use markdown-it-py, which `.[dev]` installs, and skip without it.
 
-The tests in `tests/test_broker_compat.py` build reports from archives that pwn-broker's own code makes, and skip unless `PWN_REPORT_BROKER_SRC` names a pwn-broker checkout. They run its `tests/broker/make_archives.py` under the Python in `PWN_REPORT_BROKER_PYTHON` (this one by default), which needs pwn-broker's dependencies; CI installs pwn-broker into the same environment:
-
-```sh
-git clone https://github.com/Real-Fruit-Snacks/pwn-broker ../pwn-broker
-.venv/bin/pip install ../pwn-broker
-PWN_REPORT_BROKER_SRC=../pwn-broker .venv/bin/python -m pytest -q tests/test_broker_compat.py
-```
+The archive compatibility tests use fixtures from a pinned writer in CI. They skip when that extra checkout is absent. The standalone suite, site checks and sample generator work from this repository alone.
 
 ## Changing something
 
@@ -45,9 +39,10 @@ One short, plain line in the imperative: `Keep a target's repeated addresses as 
 
 ## Cutting a release
 
-1. Set `__version__` in `src/pwn_report/__init__.py`; it is the only place the version is written.
-2. Change the top heading of `CHANGELOG.md` to the version and drop `(unreleased)`, for example `## v0.1.0`. The notes under it become the release notes.
-3. Set the version in the install lines of `README.md`, `docs/guide.md` and `docs/index.html`, and the example in `.github/ISSUE_TEMPLATE/bug.yml`; `git grep -n 'pwn_report-0\.1\.0\|v0\.1\.0\|pwn-report 0\.1\.0'`, with the old version, finds them.
-4. Commit, run the `release` workflow by hand on `main` as a dry run, then tag and push: `git tag v0.1.0 && git push origin main v0.1.0`.
+1. Update the package version, version assertions, README, install guide, bug template and site. Add release notes under a bare `## vX.Y.Z` heading in `CHANGELOG.md`. Regenerate the [sample and artwork](docs/DESIGN.md) and run the tests.
+2. Push a candidate branch ending in `/release-X.Y.Z`. Check the platform matrix, package tests and reproducible build. Dispatch the `release` workflow on the same commit. Wait for the build and the independent artifact verification.
+3. Download `release-files` from that run. Compare the wheel and source archive with the recorded digests in the job log and `SHA256SUMS.txt`. Check the package in an empty environment and compare `notes.md` with the changelog.
+4. Use the maintainer account to create a stable release targeting that exact commit. Attach only the wheel, source archive and `SHA256SUMS.txt`. Use `notes.md` for the release text. Verify the release author, tag, file uploaders and downloaded bytes.
+5. Fast-forward `main` to the verified commit. Check the live site, sample, downloads and workflow results.
 
-The `release` workflow fails if the tag is not `v` and three dot-separated numbers, or not the package version. It builds the sdist and the wheel from `release/build-requirements.lock` with hashes required, records their SHA-256, checks the wheel with `release/check_wheel.py`, runs the suite against the installed wheel, and publishes the wheel, the sdist and `SHA256SUMS.txt` from a second job that runs none of the repository's code and refuses a file whose SHA-256 differs. Started by hand, it is a dry run: every step runs but the one that publishes. Two builds of the same commit give the same bytes, so the dry run's SHA-256 is the release's.
+Both workflow jobs are read-only. The tag run verifies the same version and bytes again. It never publishes files or needs an account token with write access.

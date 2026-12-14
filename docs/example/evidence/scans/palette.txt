@@ -1,0 +1,4 @@
+Alpine palette
+
+Glacial Steel         #1F547A
+Maritime Beacon Orange #F06E2B

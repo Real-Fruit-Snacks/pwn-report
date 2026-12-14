@@ -1,6 +1,6 @@
 {
-  "name": "pwn-report",
-  "short_name": "pwn-report",
+  "name": "Pwn Report",
+  "short_name": "Pwn Report",
   "icons": [
     {
       "src": "icon-192.png",
@@ -20,5 +20,11 @@
     }
   ],
   "theme_color": "#050507",
-  "background_color": "#050507"
+  "background_color": "#050507",
+  "description": "Build private, offline reports from pwn-broker archives",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "lang": "en"
 }

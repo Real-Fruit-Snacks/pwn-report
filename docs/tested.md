@@ -2,6 +2,12 @@
 
 Everything pwn-report has been run on, with the counts, versions and dates, and everything it has not. [USAGE.md](USAGE.md#tested-on) has the short list.
 
+## v0.1.3 reader and website
+
+On 2026-12-14, the reader was checked in Chromium, Firefox and WebKit with empty, short and long synthetic reports. The checks covered 320–1440 CSS pixels, both themes, text previews, keyboard navigation, the links in the contents, and the absence of web requests from the local reader. Print previews were checked on A4 and US Letter in Chromium with file text open and folded.
+
+The public site was tested under its project path in all three browser engines. Checks included the three report views, downloads and copy controls, keyboard and touch, disabled JavaScript, blocked clipboard or storage access, reduced motion, high contrast and 200% text. The reading sample and compact artwork are regenerated from the checkout in CI. Earlier results below are historical.
+
 ## Unit tests
 
 - On Windows 11 with Python 3.13, the development machine, on 2026-11-27, at the commit that releases v0.1.1: 554 passed, 20 skipped, with warnings treated as errors and the pwn-broker compatibility tests against pwn-broker 0.1.14; without a pwn-broker checkout those 9 skip too. Of the 20 that skip, 3 are the README panel's, which need fonttools, 11 only mean something on Linux and macOS (signals sent to the build and a folder's mode), and 6 run the workflows' own steps in bash, as GitHub's Linux runners do.

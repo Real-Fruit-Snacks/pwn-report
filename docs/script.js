@@ -190,4 +190,76 @@ var Handbook = (function () {
 })();
 
 // ---------- this page: pwn-report ----------
-Handbook.terminal(document.getElementById('screen'), document.getElementById('report-ck'));
+// The static page shows every view and keeps all commands selectable without JavaScript.
+(function () {
+    const root = document.documentElement;
+    const theme = document.getElementById("theme");
+    function syncName() {
+        theme.setAttribute("aria-label", root.dataset.theme === "light" ? "Switch to dark theme" : "Switch to light theme");
+    }
+    syncName();
+    theme.hidden = false;
+    new MutationObserver(syncName).observe(root, {attributes: true, attributeFilter: ["data-theme"]});
+
+    const chooser = document.querySelector(".choose");
+    const buttons = [...chooser.querySelectorAll("button")];
+    function select(button) {
+        for (const control of buttons) {
+            control.setAttribute("aria-pressed", String(control === button));
+            document.getElementById(control.getAttribute("aria-controls")).hidden = control !== button;
+        }
+    }
+    for (const button of buttons) button.addEventListener("click", () => select(button));
+    chooser.addEventListener("keydown", event => {
+        const i = buttons.indexOf(event.target);
+        if (i < 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+        const destinations = {
+            ArrowLeft: (i + buttons.length - 1) % buttons.length, ArrowRight: (i + 1) % buttons.length,
+            Home: 0, End: buttons.length - 1
+        };
+        const next = buttons[destinations[event.key]];
+        if (!next) return;
+        event.preventDefault();
+        next.focus();
+        select(next);
+    });
+    chooser.hidden = false;
+    select(buttons[0]);
+
+    function visit() {
+        const target = document.getElementById(location.hash.slice(1));
+        if (!target) return;
+        if (target.matches("details")) target.open = true;
+        const view = target.closest(".proof");
+        if (view) select(buttons.find(b => b.getAttribute("aria-controls") === view.id));
+        target.scrollIntoView({block: "start"});
+    }
+    addEventListener("hashchange", visit);
+    if (location.hash) visit();
+
+    for (const button of document.querySelectorAll(".snippet-copy")) {
+        const code = button.closest(".rfs-code-card").querySelector("code");
+        const label = button.querySelector("span");
+        let timer;
+        button.hidden = false;
+        const subject = code.textContent.startsWith("python") ? "install commands" : "example command";
+        button.setAttribute("aria-label", "Copy " + subject);
+        button.addEventListener("click", async () => {
+            clearTimeout(timer);
+            try {
+                await navigator.clipboard.writeText(code.textContent);
+                label.textContent = "Copied";
+                Handbook.toast("Copied " + subject + ".", "ok");
+            } catch {
+                const range = document.createRange();
+                range.selectNodeContents(code);
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(range);
+                label.textContent = "Selected";
+                Handbook.toast("Clipboard unavailable. Copy the selected text.", "fail");
+            }
+            timer = setTimeout(() => { label.textContent = "Copy"; }, 2000);
+        });
+    }
+})();

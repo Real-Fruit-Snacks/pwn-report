@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 [project]
 name = "pwn-report"
 dynamic = ["version"]
-description = "Private, evidence-linked reports from pwn-broker archives"
+description = "Build private, offline reports from pwn-broker archives"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

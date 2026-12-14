@@ -29,13 +29,13 @@ def default_output(archive: Path) -> Path:
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="pwn-report",
-        description="Build a private, evidence-linked report from a pwn-broker archive.",
+        description="Build private, offline reports from pwn-broker archives. Open report.html in a browser.",
     )
     parser.add_argument("--version", action="version", version=f"pwn-report {__version__}")
     commands = parser.add_subparsers(dest="command", required=True, metavar="build")
     build = commands.add_parser(
         "build",
-        help="build a report folder from one finished or exported archive",
+        help="write a new report folder from a finished or exported archive",
         description="Build a report folder from one finished or exported pwn-broker archive. "
         "An existing folder is never replaced.",
     )

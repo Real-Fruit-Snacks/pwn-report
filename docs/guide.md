@@ -2,20 +2,30 @@
 
 ## Install
 
-Python 3.11 or later; pwn-report uses only the standard library. Each release publishes three files: the wheel `pwn_report-<version>-py3-none-any.whl`, the sdist `pwn_report-<version>.tar.gz`, and `SHA256SUMS.txt` with the SHA-256 of both. Check the file against `SHA256SUMS.txt` before installing it:
+Pwn Report runs on Python 3.11 or newer on Windows, macOS and Linux. Download the wheel (`pwn_report-0.1.3-py3-none-any.whl`) and `SHA256SUMS.txt` from the [v0.1.3 release](https://github.com/Real-Fruit-Snacks/pwn-report/releases/tag/v0.1.3). The source archive is optional.
 
-```sh
-curl -fsSLO https://github.com/Real-Fruit-Snacks/pwn-report/releases/download/v0.1.2/pwn_report-0.1.2-py3-none-any.whl
-curl -fsSLO https://github.com/Real-Fruit-Snacks/pwn-report/releases/download/v0.1.2/SHA256SUMS.txt
-sha256sum -c --ignore-missing SHA256SUMS.txt
-pipx install ./pwn_report-0.1.2-py3-none-any.whl
+In the download directory, check that the digest on the wheel’s line in `SHA256SUMS.txt` matches the output of one of these commands. If they differ, discard the download. This checks for damaged or mismatched files. A checksum hosted with the download cannot authenticate its publisher.
+
+**Windows PowerShell**
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\pwn_report-0.1.3-py3-none-any.whl
 ```
 
-On Kali, `pipx` comes from `sudo apt install pipx`; Kali's Python refuses a plain `pip install` outside a virtual environment. On Windows or macOS, make a virtual environment and run `python -m pip install pwn_report-0.1.2-py3-none-any.whl` in it. From a checkout, `python -m pip install .`.
+**macOS or Linux**
 
-In a pwn-broker box, `tool install report` installs this release from pwn-shop's `report` package, on pwn-shop's own Python 3.13, and `finish` takes it off again. From pwn-broker 0.1.12, `finish` runs `pwn-report build` on the finished archive by itself, before the tools come off, and puts the report beside it as `<archive minus .tar.gz>.report`, or `.report-2` beside an earlier one. A report that fails is a warning there, and the finish goes on.
+```sh
+shasum -a 256 pwn_report-0.1.3-py3-none-any.whl
+```
 
-`SHA256SUMS.txt` comes from the same release as the wheel, so the check catches a damaged download, not a release replaced by someone else. The release workflow builds both files from a locked set of build tools, records their SHA-256 before anything unpinned runs, and publishes only files with those SHA-256; [docs/tested.md](tested.md) records each release's run.
+On Linux, `sha256sum` also works. Create a dedicated virtual environment with `py -m venv .venv` on Windows or `python3 -m venv .venv` on macOS and Linux. Activate it with `.\.venv\Scripts\Activate.ps1` in PowerShell or `. .venv/bin/activate` in a POSIX shell. You can also call the executables inside the environment directly.
+
+```sh
+python -m pip install --no-index ./pwn_report-0.1.3-py3-none-any.whl
+pwn-report --version
+```
+
+Expect `pwn-report 0.1.3`. To upgrade an existing installation in that environment, add `--upgrade` after `install`. Remove the package with `python -m pip uninstall pwn-report`. Upgrades and removal leave existing report folders alone. Create a fresh folder to read an old archive with the new layout.
 
 ## The command
 
@@ -69,7 +79,11 @@ Every string from the archive is shown as text: Markdown and HTML in a file name
 
 ### report.html
 
-The same report as a page, for reading a box back in a browser: open it from the report folder, in Firefox on Kali for one. It has `report.md`'s sections in the same order, with a list of them at the top, and the timeline links each file to its entry. Light or dark follows the system.
+Open `report.html` in the report folder. Its sections follow `report.md` in order. The contents stay beside the document on wide screens. Timeline links jump to the corresponding file entries.
+
+The reader opens in dark mode. Select **Light theme** to change the current page. The reader uses the fonts already on your device, runs no JavaScript and saves no theme preference. On an older browser without support for the theme control, the document remains readable in dark mode.
+
+Open the text previews you want to include before you print. Print uses dark ink on white paper, with a reminder where a file’s text stayed folded. Check print preview for private notes, file names, paths and any browser headers before sharing a copy.
 
 - **Screenshots** are shown as pictures: a PNG, JPEG, GIF or WebP under a `screenshots/` folder whose first bytes are that format's own. The selection's caption is under it, and its alt text, or the file's path, is the picture's.
 - **Other copied text**, a scan or an exploit, is in a closed "Show the text" block: its first 256 KiB, with a link to the whole copy when there is more. A file that is not UTF-8, or that holds a NUL, gets its link only. The page shows at most 16 MiB of such text in all; a file past that gets its link and a line saying so. Terminal colour codes are taken out of what the page shows, and any other control or format character is shown as `?`. The copies stay as they were.
@@ -121,11 +135,9 @@ TOML, schema 1, a list of rules, each for one indexed file:
 schema = 1
 
 [[rule]]
-path = "targets/dc01/loot/ntds.dit"     # an indexed file's path inside the box
-include = true                          # copy it, or with false, don't copy it
-caption = "NTDS.dit copied off DC01 with the backup operator's rights"
-alt_text = "a hex dump of the file's first page"
-target_refs = ["dc01"]                  # more targets this file concerns
+path = "scans/palette.txt"
+include = false
+caption = "Keep the palette in the index without copying it."
 ```
 
 - `path` is required and must be a file in the evidence index; each path appears once.

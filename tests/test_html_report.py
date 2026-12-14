@@ -545,3 +545,17 @@ def test_the_check_still_refuses_a_tag_inside_a_fold_out(tmp_path, pre, inside):
     bad = text.replace(pre, pre.replace("</pre>", "") + inside + ("</pre>" if pre.endswith("</pre>") else ""))
     with pytest.raises(ReportError, match=r"^report\.html "):
         htmlpage.check_html(stage, bad.encode("utf-8"))
+
+
+def test_the_reader_stays_self_contained_in_both_themes_and_in_print(tmp_path):
+    archive, members = _archive(tmp_path)
+    _model, page = _render(archive, members)
+    text = page.decode("utf-8")
+    assert '<meta name="color-scheme" content="dark">' in text
+    assert '<details class="theme"><summary>' in text
+    assert "Light theme" in text and "Dark theme" in text
+    assert "white-space: pre-wrap" in htmlpage.STYLE
+    assert "@media print" in htmlpage.STYLE
+    assert 'href="#review-status"' in text
+    assert '<link' not in text and '<script' not in text
+    assert "@import" not in htmlpage.STYLE and "url(" not in htmlpage.STYLE
