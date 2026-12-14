@@ -10,9 +10,14 @@
   <rect width="64" height="64" rx="14" fill="url(#app-ico-cyc-rise)" opacity=".72" />
   <rect x=".625" y=".625" width="62.75" height="62.75" rx="13.375" fill="none" stroke="#374653" stroke-width="1.25" />
   <g id="app-sym-pwn-report">
-    <path fill="#F5F7F9" d="M14 10H36V24H50V28H43L32 39 26 33 16 43 27 54H14Z"/>
-    <path fill="#74B8E8" d="M39 10 51 22H39Z"/>
-    <path fill="#245D85" d="M20 17H31V21H20ZM20 25H37V29H20Z"/>
-    <path fill="#F06E2B" d="M21 43 26 38 32 44 48 28 53 33 32 54Z"/>
+    <path fill="#74B8E8" d="M10 16 14 15V54L11 52Z"/>
+    <path fill="#F5F7F9" d="M14 10H35L47 22 32 37 26 31 15 42 27 54H14Z"/>
+    <path fill="#F06E2B" d="M35 10 47 22H35Z"/>
+    <path fill="#FFBA68" d="M35 10 47 22 38 19Z"/>
+    <path fill="#245D85" d="M19 16H31V21H19ZM19 25H36V29H19Z"/>
+    <path fill="#B5DDF7" d="M14 40 20 37 15 42 27 54H14ZM28 33 47 22 32 37Z"/>
+    <path fill="#F06E2B" d="M20 42 26 36 32 42 48 26 54 32 32 54Z"/>
+    <path fill="#FF9254" d="M23 39 26 36 32 42 48 26 51 29 32 48Z"/>
+    <path fill="#FFBA68" d="M26 36 32 42 32 48 23 39Z"/>
   </g>
 </svg>
