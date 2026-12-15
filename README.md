@@ -6,7 +6,7 @@ Build private, offline reports from pwn-broker archives
   <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/assets/panel-dark.svg">
   <source media="(max-width: 640px)" srcset="docs/assets/panel-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/cover-dark.svg">
-  <img src="docs/assets/cover-light.svg" alt="Pwn Report. A folded page and orange check above an alpine lake at sunrise." width="100%">
+  <img src="docs/assets/cover-light.svg" alt="Pwn Report. A steel fountain pen rests beside a checked list and a mountain sketch in a field notebook." width="100%">
 </picture>
 
 [Open the sample report](https://real-fruit-snacks.github.io/pwn-report/example/report.html) · [Read the guide](docs/guide.md) · [Releases](https://github.com/Real-Fruit-Snacks/pwn-report/releases)
