@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import html
 import io
 import os
@@ -193,8 +194,12 @@ def test_every_file_the_page_and_its_sheet_use_is_there():
     used += re.findall(r"url\(([^)]+)\)", (DOCS / "styles.css").read_text(encoding="utf-8"))
     assert used
     for name in used:
-        file, _, fragment = name.partition("#")
+        path, _, fragment = name.partition("#")
+        file, _, query = path.partition("?")
         assert (DOCS / file).is_file(), name
+        if file in {"styles.css", "script.js"}:
+            content = (DOCS / file).read_text(encoding="utf-8").encode("utf-8")
+            assert query == "v=" + hashlib.sha256(content).hexdigest()[:12], name
         if fragment:
             assert f'id="{fragment}"' in (DOCS / file).read_text(encoding="utf-8"), name
 
