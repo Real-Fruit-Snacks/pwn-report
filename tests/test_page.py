@@ -169,12 +169,18 @@ def test_the_install_lines_name_this_version():
     assert f"pwn-report {__version__}" in PAGE
 
 
-def test_the_tabs_link_the_four_pages():
+def test_the_tabs_link_the_five_handbook_pages():
     (nav,) = re.findall(r'<ul class="tabs">(.*?)</ul>', PAGE, re.S)
-    tabs = re.findall(r'<a class="t-([a-z]+)" href="([^"]+)"( aria-current="page")?>([A-Za-z]+)<small>', nav)
+    tabs = re.findall(
+        r'<a class="t-([a-z]+)" href="([^"]+)"( aria-current="page")?>'
+        r'<svg [^>]*>.*?</svg><span>([A-Za-z]+)<small>', nav,
+    )
     base = "https://real-fruit-snacks.github.io/"
+    assert nav.count("<a ") == 5
+    assert PAGE.index('class="pwn-switch"') < PAGE.index("<main ")
     assert tabs == [
         ("broker", base + "pwn-broker/", "", "Broker"),
+        ("term", base + "pwn-term/", "", "Term"),
         ("shop", base + "pwn-shop/", "", "Shop"),
         ("books", base + "pwn-playbooks/", "", "Playbooks"),
         ("report", "./", ' aria-current="page"', "Report"),

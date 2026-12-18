@@ -37,6 +37,12 @@ pwn-report build <archive> [-o <folder>] [--select <file>]
 
 It never reads `creds.toml`, `lists/`, `targets/*/creds/` or `tooldata/`. `notes.md` and every copied file are as they were and can hold passwords; keep this report private.
 
+## Pwn handbook
+
+[Broker](https://real-fruit-snacks.github.io/pwn-broker/) · [Term](https://real-fruit-snacks.github.io/pwn-term/) · [Shop](https://real-fruit-snacks.github.io/pwn-shop/) · [Playbooks](https://real-fruit-snacks.github.io/pwn-playbooks/) · **Report**
+
+You can read reports offline in a browser. For a desktop terminal, see [pwn-term](https://real-fruit-snacks.github.io/pwn-term/#downloads).
+
 ## Help
 
 [Usage and limits](docs/USAGE.md) · [Changes](CHANGELOG.md) · [Issues](https://github.com/Real-Fruit-Snacks/pwn-report/issues) · [Report a security issue](SECURITY.md)

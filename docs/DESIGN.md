@@ -23,4 +23,4 @@ python -m pytest -q -W error
 
 ## Site
 
-The shared handbook styles and controls end at the page-specific comments in `styles.css` and `script.js`. Keep the self-hosted variable fonts with their licenses. Check the folder, Markdown and build log views with scripts enabled and disabled. The reader must remain usable from disk without any website files.
+Keep the guide links in the same order on the site and in the README. Broker, Term, Shop, Playbooks and Report share the `Pwn handbook` sections in `styles.css` and `script.js`. Keep the self-hosted variable fonts with their licenses. Check the folder, Markdown and build log views with scripts enabled and disabled. The reader must remain usable from disk without any website files.

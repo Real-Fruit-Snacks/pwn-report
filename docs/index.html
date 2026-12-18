@@ -74,30 +74,43 @@
 </head>
 <body class="rfs-shell is-report">
 <a class="rfs-skip" href="#main" tabindex="0">Skip to content</a>
-<header class="rfs-shell-header masthead">
-  <div class="wrap bar-inner">
-    <a class="wordmark" href="#main">
-      <img src="icon.svg" width="36" height="36" alt="">Pwn Report
-    </a>
-    <nav aria-label="Page sections" class="nav-links">
-      <a href="#holds">Inside a report</a>
-      <a href="#reads">Privacy</a>
-      <a href="#install">Install</a>
-      <a href="https://github.com/Real-Fruit-Snacks/pwn-report">GitHub <svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-sm"><use href="rfs-icons.svg#rfs-i-arrow-up-right"></use></svg></a>
-    </nav>
-    <button type="button" class="icon-key" id="theme" hidden data-rfs-icon-click>
-      <svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live sun"><use href="rfs-icons.svg#rfs-i-sun"></use></svg><svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live moon"><use href="rfs-icons.svg#rfs-i-moon"></use></svg>
-    </button>
-  </div>
+<header class="rfs-shell-header pwn-top">
+    <div class="pwn-bar">
+        <a class="pwn-product" href="#handbook" aria-label="pwn-report, back to top">
+            <img src="icon.svg" width="38" height="38" alt="">pwn-report
+        </a>
+        <button type="button" class="pwn-key pwn-menu" aria-label="Page menu" aria-controls="page-links" aria-expanded="false" hidden>
+            <svg class="rfs-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="rfs-icons.svg#rfs-i-menu"></use></svg><svg class="rfs-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="rfs-icons.svg#rfs-i-close"></use></svg>
+        </button>
+        <nav class="pwn-links" id="page-links" aria-label="On this page">
+            <a href="#holds">Inside a report</a>
+            <a href="#reads">Privacy</a>
+            <a href="#install">Install</a>
+            <a href="https://github.com/Real-Fruit-Snacks/pwn-report">GitHub <svg class="rfs-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="rfs-icons.svg#rfs-i-arrow-up-right"></use></svg></a>
+        </nav>
+        <button type="button" class="pwn-key pwn-mode" aria-label="Light mode" aria-pressed="false" hidden>
+            <svg class="rfs-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="rfs-icons.svg#rfs-i-sun"></use></svg><svg class="rfs-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="rfs-icons.svg#rfs-i-moon"></use></svg>
+        </button>
+    </div>
 </header>
 
 <div class="rfs-scroll-region" id="page-scroll" tabindex="-1">
+<nav class="pwn-switch" id="handbook" aria-label="Pwn handbook">
+    <ul class="tabs">
+        <li><a class="t-broker" href="https://real-fruit-snacks.github.io/pwn-broker/"><svg class="rfs-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="rfs-icons.svg#rfs-i-folder"></use></svg><span>Broker<small>Workspace</small></span></a></li>
+        <li><a class="t-term" href="https://real-fruit-snacks.github.io/pwn-term/"><svg class="rfs-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="rfs-icons.svg#rfs-i-terminal"></use></svg><span>Term<small>Terminal</small></span></a></li>
+        <li><a class="t-shop" href="https://real-fruit-snacks.github.io/pwn-shop/"><svg class="rfs-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="rfs-icons.svg#rfs-i-package"></use></svg><span>Shop<small>Packages</small></span></a></li>
+        <li><a class="t-books" href="https://real-fruit-snacks.github.io/pwn-playbooks/"><svg class="rfs-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="rfs-icons.svg#rfs-i-book"></use></svg><span>Playbooks<small>Templates</small></span></a></li>
+        <li><a class="t-report" href="./" aria-current="page"><svg class="rfs-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="rfs-icons.svg#rfs-i-file"></use></svg><span>Report<small>Evidence</small></span></a></li>
+    </ul>
+</nav>
+
 <main id="main" tabindex="-1">
   <div class="intro-band">
     <div class="wrap opening">
       <div class="pitch">
         <p class="overline">Real-Fruit-Snacks</p>
-        <h1 id="top-h">Pwn Report</h1>
+        <h1 id="top-h">pwn-report</h1>
         <p>Turn a saved pwn-broker archive into a private report. Read the timeline, check the files and print a draft without going online.</p>
         <div class="actions">
           <a class="rfs-btn rfs-btn-beacon" href="example/report.html">Open sample report <svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-sm"><use href="rfs-icons.svg#rfs-i-arrow-right"></use></svg></a>
@@ -265,15 +278,6 @@ It never reads `creds.toml`, `lists/`, `targets/*/creds/` or `tooldata/`. `notes
       <a href="https://github.com/Real-Fruit-Snacks/pwn-report/blob/main/LICENSE">MIT license</a>
       <a href="https://github.com/Real-Fruit-Snacks/pwn-report">GitHub <svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-sm"><use href="rfs-icons.svg#rfs-i-arrow-up-right"></use></svg></a>
     </div>
-    <nav class="handbook" aria-label="Handbook">
-      <p>Handbook</p>
-      <ul class="tabs">
-            <li><a class="t-broker" href="https://real-fruit-snacks.github.io/pwn-broker/">Broker<small>the box</small></a></li>
-            <li><a class="t-shop" href="https://real-fruit-snacks.github.io/pwn-shop/">Shop<small>its tools</small></a></li>
-            <li><a class="t-books" href="https://real-fruit-snacks.github.io/pwn-playbooks/">Playbooks<small>its notes</small></a></li>
-            <li><a class="t-report" href="./" aria-current="page">Report<small>its evidence</small></a></li>
-        </ul>
-    </nav>
   </div>
 </footer>
 </div>
