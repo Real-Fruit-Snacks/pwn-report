@@ -522,7 +522,10 @@ p { margin: 0 0 1rem; text-wrap: pretty; }
 }
 
 /* ---------- this page: pwn-report ---------- */
-.is-report { overflow-wrap: anywhere; }
+.is-report { container: report-page / inline-size; overflow-wrap: anywhere; }
+::selection { color: var(--rfs-on-selection); background: var(--rfs-selection); }
+.pwn-key .rfs-icon { width: min(1.25rem, 28px); height: min(1.25rem, 28px); }
+
 .is-report [hidden], .is-report [popover]:not(:popover-open), .is-report [popover]:empty { display: none; }
 .is-report :focus-visible { outline: 3px solid var(--rfs-steel-ink); outline-offset: 3px; }
 .is-report #main:focus, .is-report #page-scroll:focus { outline: none; }
@@ -575,8 +578,8 @@ h1 {
 .facts span + span { padding-left: .8rem; border-left: 1px solid var(--rule-strong); }
 .vista { position: relative; width: calc(101% + var(--gutter)); aspect-ratio: 1.168; margin-left: -1%; align-self: end; overflow: clip; }
 .vista img { position: absolute; right: 0; bottom: 0; display: block; max-width: none; width: 184%; height: auto; }
-.vista { mask-image: linear-gradient(90deg var(--rfs-in-oklab), transparent, black 6%, black 89%, transparent); }
-.vista img { mask-image: linear-gradient(180deg var(--rfs-in-oklab), transparent, black 10%); }
+.vista { mask-image: linear-gradient(90deg var(--rfs-in-oklab), transparent, black 7%, black 96%, transparent); }
+.vista img { mask-image: linear-gradient(180deg var(--rfs-in-oklab), transparent, black 4%); }
 @media (min-width: 64.01em) and (max-width: 80em) {
     .vista { mask-image: linear-gradient(90deg var(--rfs-in-oklab), transparent, black 6%); }
     .vista img { mask-image: none; }
@@ -602,7 +605,16 @@ h3 { font-size: 1.23rem; line-height: 1.3; letter-spacing: -.018em; margin: 0 0 
     border-color: var(--rfs-beacon-ink); color: var(--rfs-beacon-ink);
     background: color-mix(in oklab, var(--rfs-beacon) 11%, var(--ground));
 }
+/* The tallest alternative sizes the stack. Without JavaScript every view
+   stays in normal reading order, with no nested scroller. */
+.choose[hidden] + .rfs-panel-stack { display: block; }
+.rfs-panel-stack > .split { --rfs-panel-display: grid; }
 .proof { margin-top: 1.65rem; }
+.choose button { position: relative; }
+.choose button[aria-pressed="true"]::after {
+    content: ""; position: absolute; inset: auto .6rem 0; height: 2px;
+    background: currentColor; transform-origin: left;
+}
 .proof p + a { display: inline-block; margin-top: 1rem; }
 .file-index { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 2.1rem 2.75rem; padding: 0; margin: 0; list-style: none; }
 .file-index li, .notice { display: flex; gap: .9rem; align-items: flex-start; }
@@ -623,7 +635,9 @@ h3 { font-size: 1.23rem; line-height: 1.3; letter-spacing: -.018em; margin: 0 0 
 .install-steps h3::before { content: counter(step, decimal-leading-zero); color: var(--rfs-steel-ink); font: 600 .86rem var(--rfs-font-mono); margin-right: .75rem; }
 .download-actions a:last-child { margin-left: .5rem; display: inline-flex; align-items: center; min-height: 44px; gap: .25rem; }
 .is-report .rfs-code-card { margin: 0; min-width: 0; }
-.snippet-copy { border: 1px solid transparent; font-size: .87rem; padding: .3rem .65rem; }
+.snippet-copy { border: 1px solid transparent; font-size: .87rem; padding: .3rem .65rem; max-width: 100%; }
+.snippet-copy span { display: grid; min-inline-size: 0; }
+.snippet-copy span::after { content: "Selected"; visibility: hidden; block-size: 0; overflow: hidden; }
 .is-report .rfs-code-head { padding: .4rem .75rem .4rem .9rem; min-height: 3rem; flex-wrap: wrap; }
 .is-report .rfs-code-block, .screen, .md-buf {
     margin: 0; padding: 1.1rem; display: block; font: 450 .85rem/1.7 var(--rfs-font-mono); color: var(--ink);
@@ -656,16 +670,16 @@ pre > code { color: inherit; font: inherit; white-space: inherit; overflow-wrap:
 .end-links .wordmark { margin-right: auto; }
 .end-links a { gap: .4rem; min-height: 44px; }
 
-@media (max-width: 64em) {
+@container report-page (max-width: 64rem) {
     .file-index { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1.75rem; }
     .facts span + span { border: 0; padding: 0; }
     .facts { column-gap: 1rem; }
     .pitch { padding-block: 2.5rem; }
     .vista { align-self: center; }
-    .vista img { mask-image: linear-gradient(180deg var(--rfs-in-oklab), transparent, black 14%, black 89%, transparent); }
+    .vista img { mask-image: linear-gradient(180deg var(--rfs-in-oklab), transparent, black 4%, black 97%, transparent); }
     .download-actions a:last-child { margin: 0; }
 }
-@media (max-width: 49em) {
+@container report-page (max-width: 49rem) {
     .opening, .split { grid-template-columns: minmax(0, 1fr); }
     .opening { display: flex; flex-direction: column; padding-inline: 0; }
     .pitch { padding: 2.5rem var(--gutter) .7rem; width: 100%; }
@@ -673,12 +687,12 @@ pre > code { color: inherit; font: inherit; white-space: inherit; overflow-wrap:
     .pitch h1 + p { max-width: 49ch; }
     .pitch .actions { margin-top: 1.35rem; }
     .vista { width: min(100%, 30rem); margin-left: 0; }
-    .vista img { mask-image: linear-gradient(180deg var(--rfs-in-oklab), transparent, black 13%); }
+    .vista img { mask-image: linear-gradient(180deg var(--rfs-in-oklab), transparent, black 4%); }
     .end-links .wordmark { flex: 1 0 100%; }
     .notice { gap: .65rem; }
     .choose button { padding-inline: .85rem; }
 }
-@media (max-width: 40em) {
+@container report-page (max-width: 40rem) {
     .file-index { grid-template-columns: 1fr; gap: 1.4rem; }
     .is-report h3 { font-size: 1.13rem; }
     .file-index li h3 { font-size: .96rem; }
@@ -690,10 +704,10 @@ pre > code { color: inherit; font: inherit; white-space: inherit; overflow-wrap:
     .is-report .rfs-btn { padding-inline: .85rem; }
     .actions { gap: .65rem; }
 }
-@media (max-width: 30em) {
+@container report-page (max-width: 30rem) {
     .vista { mask-image: none; }
 }
-@media (max-width: 23em) {
+@container report-page (max-width: 23rem) {
     .pitch .actions a, .download-actions .rfs-btn { width: 100%; }
     .end-links .wordmark { font-size: 1rem; }
     .notice { display: block; }
@@ -701,18 +715,55 @@ pre > code { color: inherit; font: inherit; white-space: inherit; overflow-wrap:
 @media (max-height: 30em) and (max-width: 40em) {
     .pitch { padding-block: 1.25rem .2rem; }
 }
+/* Rem-based containment also handles readers who enlarge text independently
+   of the viewport. Keep the five handbook links legible in that case. */
+@container report-page (max-width: 49rem) {
+    .pwn-bar { min-height: 62px; gap: .55rem; }
+    .pwn-product { font-size: min(1.125rem, 5.6vw); gap: .55rem; }
+    .pwn-product img { width: 32px; height: 32px; }
+    .pwn-menu:not([hidden]) { display: flex; }
+    .pwn-menu:not([hidden])[aria-expanded="false"] + .pwn-links { display: none; }
+    .pwn-menu:not([hidden]) + .pwn-links {
+        position: absolute; inset: 100% 0 auto; z-index: 3; display: grid; gap: 0;
+        max-height: calc(100dvh - 64px); overflow-y: auto; padding: .5rem max(1rem, 5.6vw);
+        background: var(--rfs-surface); border-block: 1px solid var(--rfs-line);
+    }
+    .pwn-menu[hidden] + .pwn-links { gap: .5rem 1rem; flex-wrap: wrap; }
+    .pwn-bar:has(.pwn-menu[hidden]) { flex-wrap: wrap; }
+    .pwn-switch .tabs { width: 100%; grid-template-columns: 1fr .85fr .85fr 1.32fr 1fr; }
+    .pwn-switch a { min-height: 62px; gap: .25rem; padding: .625rem 1px; flex-direction: column; font-size: clamp(.75rem, 3.2vw, .9rem); }
+    .pwn-switch small { display: none; }
+    .pwn-switch .rfs-icon { width: 1.2rem; height: 1.2rem; }
+}
+@container report-page (max-width: 19rem) {
+    .pwn-bar { width: calc(100% - 1rem); gap: .25rem; }
+    .pwn-switch .tabs { display: flex; flex-wrap: wrap; }
+    .pwn-switch li { flex: 1 1 33.3%; }
+    .pwn-switch a { font-size: min(.85rem, 4.6vw); padding: .3rem; min-height: 50px; }
+    .overline { font-size: min(.8rem, 5vw); }
+    .overline::before { display: none; }
+    .choose { grid-template-columns: minmax(0, 1fr); }
+    .is-report .rfs-code-head { padding-inline: .5rem; }
+    .snippet-copy { gap: .35rem; padding-inline: .35rem; }
+    .snippet-copy .rfs-icon { width: min(1.15em, 24px); height: min(1.15em, 24px); }
+}
+@container report-page (max-width: 29rem) {
+    .choose button { min-width: 0; }
+    .file-index li { gap: .5rem; }
+    .file-index .rfs-icon { width: min(1.2rem, 28px); height: min(1.2rem, 28px); }
+}
 /* The radial reveal handles the theme change. Keep text and fill in the same palette
    at every frame, including switches from another tab. */
 .is-report :is(a, button) { transition-property: transform, border-color; }
 @media (prefers-reduced-motion: no-preference) {
-    .choose:not([hidden]) ~ .proof:not([hidden]) { animation: view-in var(--rfs-dur-base) var(--rfs-ease); }
-    @keyframes view-in { from { transform: translateY(5px); } to { transform: translateY(0); } }
+    .choose button[aria-pressed="true"]::after { animation: mark-view var(--rfs-dur-base) var(--rfs-ease); }
+    @keyframes mark-view { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 }
 @media (prefers-reduced-motion: reduce) {
     .is-report *, .is-report *::before, .is-report *::after { transition: none !important; animation: none !important; }
 }
 @media (forced-colors: active) {
-    .is-report .choose button[aria-pressed="true"] { border: 2px solid Highlight; text-decoration: underline; }
+    .is-report .choose button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -3px; text-decoration: underline; }
     .is-report :focus-visible { outline-color: Highlight; }
 }
 @media print {

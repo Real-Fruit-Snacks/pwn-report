@@ -3,6 +3,10 @@
 Build private, offline reports from pwn-broker archives
 
 <picture>
+  <source media="(max-width: 640px) and (prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/assets/panel-dark.png">
+  <source media="(max-width: 640px) and (prefers-reduced-motion: reduce)" srcset="docs/assets/panel-light.png">
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/assets/cover-dark.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/cover-light.png">
   <source media="(max-width: 640px) and (prefers-color-scheme: dark)" srcset="docs/assets/panel-dark.svg">
   <source media="(max-width: 640px)" srcset="docs/assets/panel-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/cover-dark.svg">

@@ -42,9 +42,9 @@
         d.classList.add("report-js");
     })(document.documentElement);
 </script>
-<link rel="stylesheet" href="rfs.css">
-<link rel="stylesheet" href="rfs-components.css">
-<link rel="stylesheet" href="styles.css?v=f406538c19ca">
+<link rel="stylesheet" href="rfs.css?v=212a2c957d94">
+<link rel="stylesheet" href="rfs-components.css?v=dda5558d0985">
+<link rel="stylesheet" href="styles.css?v=63631e32bb18">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -119,8 +119,14 @@
         <p class="facts"><span>Python 3.11+</span> <span>Windows, macOS and Linux</span></p>
       </div>
       <div class="vista" aria-hidden="true">
-        <img class="view-dark" src="assets/cover-dark.svg" width="1200" height="560" alt="" fetchpriority="high">
-        <img class="view-light" src="assets/cover-light.svg" width="1200" height="560" alt="" loading="lazy">
+        <picture class="view-dark">
+          <source media="(prefers-reduced-motion: reduce), print" srcset="assets/cover-dark.svg#foreground">
+          <img src="assets/cover-dark.svg" width="1200" height="560" alt="" fetchpriority="high">
+        </picture>
+        <picture class="view-light">
+          <source media="(prefers-reduced-motion: reduce), print" srcset="assets/cover-light.svg#foreground">
+          <img src="assets/cover-light.svg" width="1200" height="560" alt="" loading="lazy">
+        </picture>
       </div>
     </div>
   </div>
@@ -136,6 +142,7 @@
       <button type="button" aria-controls="markdown" aria-pressed="false"><svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live"><use href="rfs-icons.svg#rfs-i-file"></use></svg> Markdown</button>
       <button type="button" aria-controls="session" aria-pressed="false"><svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live"><use href="rfs-icons.svg#rfs-i-terminal"></use></svg> Build log</button>
     </div>
+    <div class="rfs-panel-stack">
     <div class="proof" id="files">
       <ul class="file-index">
         <li><svg aria-hidden="true" focusable="false" class="rfs-icon rfs-icon-live rfs-icon-lg"><use href="rfs-icons.svg#rfs-i-globe"></use></svg><div><h3>report.html</h3><p>Read the draft offline. Open text previews before printing if you want them on paper.</p></div></li>
@@ -189,6 +196,7 @@ It never reads `creds.toml`, `lists/`, `targets/*/creds/` or `tooldata/`. `notes
 <span class="ln o">- targets/dc01/creds/: 1 file, held back</span>
 <span class="ln o" data-step="4">- tooldata/: 1 file, held back</span></code></pre>
       </div>
+    </div>
     </div>
   </section>
 
@@ -282,7 +290,7 @@ It never reads `creds.toml`, `lists/`, `targets/*/creds/` or `tooldata/`. `notes
 </footer>
 </div>
 <div id="rfs-toast" class="rfs-toast is-ok" popover="manual" role="status" aria-live="polite"></div>
-<script src="rfs-motion.js"></script>
+<script src="rfs-motion.js?v=f361a9479b69"></script>
 <script src="script.js?v=4745c398cd37"></script>
 </body>
 </html>

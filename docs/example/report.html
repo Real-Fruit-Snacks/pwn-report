@@ -150,6 +150,15 @@ pre.notes { background: var(--panel); }
   .mast::before { width: 1rem; }
   .theme summary { padding-inline: .6rem; min-width: 6.7rem; font-size: .85rem; }
 }
+/* A larger reading size can leave too little room for the label and theme control
+   even when the viewport is wider than the small-screen breakpoint. */
+@media screen {
+  header { container-type: inline-size; }
+  @container (max-width: 19rem) {
+    .mast { padding-right: 0; }
+    .theme { position: static; width: fit-content; margin-top: .5rem; }
+  }
+}
 @media (max-width: 18em) {
   .mast { padding-right: 0; }
   .theme { position: static; width: fit-content; }
