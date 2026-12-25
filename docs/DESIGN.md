@@ -2,7 +2,7 @@
 
 The document with the folded corner belongs to Pwn Report. The orange check represents a file digest, never approval of a draft. The site uses the Steel and Beacon Orange colors, type and controls from [RFS](https://real-fruit-snacks.github.io/rfs-brand/).
 
-`docs/rfs.css`, `docs/rfs-components.css` and `docs/rfs-motion.js` are byte for byte the ones in rfs-brand v3.3.2, `brand/tokens/`. The pwn-broker, pwn-shop and pwn-playbooks pages still carry the v2.4.0 kit, so their copies differ. Change the kit in rfs-brand and copy it here, never the other way round.
+`docs/rfs.css`, `docs/rfs-components.css` and `docs/rfs-motion.js` are byte for byte the ones in rfs-brand v3.3.2, `brand/tokens/`. The pwn-broker, pwn-shop and pwn-playbooks pages still carry an older kit, based on v2.4.0 and without `rfs-motion.js`, so their copies differ. Change the kit in rfs-brand and copy it here, never the other way round.
 
 ## Artwork
 

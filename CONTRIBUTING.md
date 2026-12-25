@@ -45,6 +45,6 @@ One short, plain line in the imperative: `Keep a target's repeated addresses as 
 4. Use the maintainer account to create a stable release targeting that exact commit. Attach only the wheel, source archive and `SHA256SUMS.txt`. Use `notes.md` for the release text. Verify the release author, tag, file uploaders and downloaded bytes.
 5. Fast-forward `main` to the verified commit. Check the live site, sample, downloads and workflow results.
 6. Move [pwn-shop's `report` recipe](https://github.com/Real-Fruit-Snacks/pwn-shop/tree/main/recipes/report) to the release, or `tool install report` keeps giving the old version. Set `version`, `url`, `size` and `sha256` in `recipe.toml` from the source archive and its line in `SHA256SUMS.txt`, and set `build` back to 1. Change the version in `requirements.in`, run `python build.py lock report`, and update the version in `docs/PACKAGES.md` and `docs/index.html` there.
-7. When pwn-shop has published it, set the `report` version pwn-broker's Kali job expects, in `.github/scripts/kali-cycle.sh` and `kali-cycle.py`.
+7. When pwn-shop has published it, set the `report` version pwn-broker's Kali job expects, in `.github/scripts/kali-cycle.sh` and `kali-cycle.py`. `kali-cycle.sh` also pins the package's address, file name, size and SHA-256: take them from pwn-shop's index.
 
 Both workflow jobs are read-only. The tag run verifies the same version and bytes again. It never publishes files or needs an account token with write access.
