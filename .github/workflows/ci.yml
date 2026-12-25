@@ -57,15 +57,22 @@ jobs:
 
   broker:
     # Reports from archives that pwn-broker's own code makes: a box with no targets and an empty
-    # os and difficulty, and a full box exported and finished. pwn-broker is checked out at a
-    # release and installed into the same environment, so its dependencies are there.
+    # os and difficulty, and a full box exported and finished. pwn-broker is checked out and
+    # installed into the same environment, so its dependencies are there. Its newest release must
+    # pass; raise it here with each one. Its main branch is tested too, to show a change before it
+    # is released, and does not fail the run.
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        broker: [v0.1.17, main]
+    continue-on-error: ${{ matrix.broker == 'main' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: Real-Fruit-Snacks/pwn-broker
-          ref: v0.1.14
+          ref: ${{ matrix.broker }}
           path: broker
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
