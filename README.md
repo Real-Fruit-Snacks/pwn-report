@@ -26,6 +26,13 @@ python -m pip install --no-index ./pwn_report-0.1.3-py3-none-any.whl
 pwn-report --version
 ```
 
+Or let [uv](https://docs.astral.sh/uv/) or [pipx](https://pipx.pypa.io/) download it into an environment of its own, with one of these lines. They do not check the download; [the guide](docs/guide.md#install) has a pipx line that does.
+
+```sh
+uv tool install https://github.com/Real-Fruit-Snacks/pwn-report/releases/download/v0.1.3/pwn_report-0.1.3-py3-none-any.whl
+pipx install https://github.com/Real-Fruit-Snacks/pwn-report/releases/download/v0.1.3/pwn_report-0.1.3-py3-none-any.whl
+```
+
 Give it a finished or exported archive you have permission to review.
 
 ```text

@@ -27,6 +27,14 @@ pwn-report --version
 
 Expect `pwn-report 0.1.3`. To upgrade an existing installation in that environment, add `--upgrade` after `install`. Remove the package with `python -m pip uninstall pwn-report`. Upgrades and removal leave existing report folders alone. Create a fresh folder to read an old archive with the new layout.
 
+`pipx` and `uv` can make the environment for you and put `pwn-report` on your PATH. With the digest from the wheel's line in `SHA256SUMS.txt` after `#sha256=`, `pipx` refuses a download that differs:
+
+```sh
+pipx install "https://github.com/Real-Fruit-Snacks/pwn-report/releases/download/v0.1.3/pwn_report-0.1.3-py3-none-any.whl#sha256=<digest>"
+```
+
+`uv tool install` takes the same address but does not check the digest in it. To check first with `uv`, download the wheel, compare its digest as above, then run `uv tool install ./pwn_report-0.1.3-py3-none-any.whl`. Upgrade by running the line for the newer release with `--force`. Remove it with `pipx uninstall pwn-report` or `uv tool uninstall pwn-report`.
+
 ## The command
 
 ```text
