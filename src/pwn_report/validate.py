@@ -18,6 +18,8 @@ _DATETIME = re.compile(
     r"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})$"
 )
 _MISSING = object()
+# the field that names what each kind of timeline event is about
+_EVENT_REFERENCE = {"target_added": "target", "flag_recorded": "flag", "file_first_seen": "evidence_id"}
 _HELD_BACK_PATH = re.compile(r"^(?:creds\.toml|lists/|tooldata/|targets/[^/]+/creds/)$")
 
 
@@ -120,26 +122,10 @@ def _evidence_id(box_id: str, path: str, digest: str) -> str:
     return "ev_" + hashlib.sha256(payload).hexdigest()
 
 
-def validate_model(model: dict) -> dict:
-    """Validate schema 1 structure, canonical ordering, and all internal references."""
+def _check_box(box) -> dict:
+    """The box, whose source every flag repeats."""
     _object(
-        model,
-        "model",
-        {
-            "schema_version", "profile", "status", "box", "source", "flags", "targets", "timeline",
-            "evidence", "findings", "held_back", "other",
-        },  # fmt: skip
-        {"notes"},
-    )
-    if _integer(model["schema_version"], "model.schema_version") != 1:
-        _fail("model.schema_version", "must be 1")
-    if model["profile"] != "private-technical" or not isinstance(model["profile"], str):
-        _fail("model.profile", "must be 'private-technical'")
-    if model["status"] != "draft" or not isinstance(model["status"], str):
-        _fail("model.status", "must be 'draft'")
-
-    box = _object(
-        model["box"],
+        box,
         "model.box",
         {"id", "name", "platform", "os", "difficulty", "status", "started", "source"},
         {"finished"},
@@ -152,8 +138,11 @@ def validate_model(model: dict) -> dict:
     box_source = _source(box["source"], "model.box.source")
     if box_source["path"] != "box.toml":
         _fail("model.box.source.path", "must be 'box.toml'")
+    return box
 
-    provenance = _object(model["source"], "model.source", {"archive", "manifest"}, {"selection"})
+
+def _check_provenance(provenance) -> None:
+    _object(provenance, "model.source", {"archive", "manifest"}, {"selection"})
     archive = _object(provenance["archive"], "model.source.archive", {"kind", "packed", "sha256"})
     if not isinstance(archive["kind"], str) or archive["kind"] not in {"finished", "exported"}:
         _fail("model.source.archive.kind", "must be 'finished' or 'exported'")
@@ -169,7 +158,8 @@ def validate_model(model: dict) -> dict:
             _fail("model.source.selection.name", "must be a portable basename")
         _sha256(selection["sha256"], "model.source.selection.sha256")
 
-    flags = model["flags"]
+
+def _check_flags(flags, box_source: dict) -> dict[str, dict]:
     if not isinstance(flags, list):
         _fail("model.flags", "must be an array")
     flag_by_name = {}
@@ -187,8 +177,10 @@ def validate_model(model: dict) -> dict:
         flag_by_name[name] = flag
     if [flag["name"] for flag in flags] != sorted(flag_by_name):
         _fail("model.flags", "must be sorted by name")
+    return flag_by_name
 
-    targets = model["targets"]
+
+def _check_targets(targets, box: dict) -> dict[str, dict]:
     if not isinstance(targets, list):
         _fail("model.targets", "must be an array")
     target_by_name = {}
@@ -212,137 +204,145 @@ def validate_model(model: dict) -> dict:
         target_by_name[name] = target
     if [target["name"] for target in targets] != sorted(target_by_name):
         _fail("model.targets", "must be sorted by name")
+    return target_by_name
 
-    evidence = model["evidence"]
+
+def _check_output(output, label: str, path: str, output_paths: set[str], *, selected: bool) -> None:
+    """Whether the report holds a copy of the file at path, where, and which rule decided it."""
+    _object(output, label, {"copied", "reason"}, {"path"})
+    if not isinstance(output["copied"], bool):
+        _fail(f"{label}.copied", "must be boolean")
+    reason = output["reason"]
+    if not isinstance(reason, str):
+        _fail(f"{label}.reason", "must be a string")
+    if output["copied"]:
+        if reason not in {"default-include", "selection-include"}:
+            _fail(f"{label}.reason", "is invalid for copied evidence")
+        if output.get("path", _MISSING) == _MISSING:
+            _fail(f"{label}.path", "is required for copied evidence")
+        if _path(output["path"], f"{label}.path") != "evidence/" + path:
+            _fail(f"{label}.path", "must match the evidence path")
+        if output["path"] in output_paths:
+            _fail(f"{label}.path", "is duplicated")
+        output_paths.add(output["path"])
+    else:
+        if reason not in {*DEFAULT_OMITTED.values(), "selection-exclude"}:
+            _fail(f"{label}.reason", "is invalid for omitted evidence")
+        if "path" in output:
+            _fail(f"{label}.path", "must be absent for omitted evidence")
+    if reason.startswith("selection-") and not selected:
+        _fail(f"{label}.reason", "requires selection provenance")
+
+
+def _check_evidence_item(
+    item, label: str, box: dict, target_by_name: dict[str, dict], output_paths: set[str], *, selected: bool
+) -> None:
+    _object(
+        item,
+        label,
+        {"id", "path", "target", "target_refs", "first_seen", "size", "mtime", "sha256", "kind", "output", "source"},
+        {"caption", "alt_text"},
+    )
+    identifier = _string(item["id"], f"{label}.id")
+    if not _EVIDENCE_ID.fullmatch(identifier):
+        _fail(f"{label}.id", "must be a valid evidence ID")
+    path = _path(item["path"], f"{label}.path")
+    digest = _sha256(item["sha256"], f"{label}.sha256")
+    if identifier != _evidence_id(box["id"], path, digest):
+        _fail(f"{label}.id", "does not match its box, path, and content hash")
+    location = _evidence_location(path)
+    if location is None or location[1] not in ALL_KINDS:
+        _fail(f"{label}.path", "is not a supported evidence path")
+    expected_target, expected_kind = location
+    if item["kind"] != expected_kind or not isinstance(item["kind"], str):
+        _fail(f"{label}.kind", "must match its evidence path")
+    _string(item["target"], f"{label}.target", empty=True)
+    if item["target"] != expected_target:
+        _fail(f"{label}.target", "must match its evidence path")
+    if expected_target and expected_target not in target_by_name:
+        _fail(f"{label}.target", "references an unknown target")
+    references = _strings(item["target_refs"], f"{label}.target_refs", nonempty=True)
+    if references != sorted(references):
+        _fail(f"{label}.target_refs", "must be sorted")
+    # one lookup for each reference: a set of every target, made again for each file, cost
+    # the number of targets times the number of files
+    if any(reference not in target_by_name for reference in references):
+        _fail(f"{label}.target_refs", "references an unknown target")
+    if expected_target and expected_target not in references:
+        _fail(f"{label}.target_refs", "must include the original target")
+    _datetime(item["first_seen"], f"{label}.first_seen")
+    _integer(item["size"], f"{label}.size", minimum=0)
+    _number(item["mtime"], f"{label}.mtime")
+    for field in ("caption", "alt_text"):
+        if field in item:
+            _string(item[field], f"{label}.{field}")
+    source = _source(item["source"], f"{label}.source")
+    if source != {"path": path, "sha256": digest}:
+        _fail(f"{label}.source", "must match the evidence path and hash")
+    _check_output(item["output"], f"{label}.output", path, output_paths, selected=selected)
+
+
+def _check_evidence(evidence, box: dict, target_by_name: dict[str, dict], *, selected: bool) -> dict[str, dict]:
     if not isinstance(evidence, list):
         _fail("model.evidence", "must be an array")
     evidence_by_id = {}
     evidence_paths = set()
-    output_paths = set()
+    output_paths: set[str] = set()
     for index, item in enumerate(evidence):
         label = f"model.evidence[{index}]"
-        _object(
-            item,
-            label,
-            {"id", "path", "target", "target_refs", "first_seen", "size", "mtime", "sha256", "kind", "output", "source"},
-            {"caption", "alt_text"},
-        )
-        identifier = _string(item["id"], f"{label}.id")
-        if not _EVIDENCE_ID.fullmatch(identifier):
-            _fail(f"{label}.id", "must be a valid evidence ID")
-        path = _path(item["path"], f"{label}.path")
-        digest = _sha256(item["sha256"], f"{label}.sha256")
-        if identifier != _evidence_id(box["id"], path, digest):
-            _fail(f"{label}.id", "does not match its box, path, and content hash")
-        location = _evidence_location(path)
-        if location is None or location[1] not in ALL_KINDS:
-            _fail(f"{label}.path", "is not a supported evidence path")
-        expected_target, expected_kind = location
-        if item["kind"] != expected_kind or not isinstance(item["kind"], str):
-            _fail(f"{label}.kind", "must match its evidence path")
-        _string(item["target"], f"{label}.target", empty=True)
-        if item["target"] != expected_target:
-            _fail(f"{label}.target", "must match its evidence path")
-        if expected_target and expected_target not in target_by_name:
-            _fail(f"{label}.target", "references an unknown target")
-        references = _strings(item["target_refs"], f"{label}.target_refs", nonempty=True)
-        if references != sorted(references):
-            _fail(f"{label}.target_refs", "must be sorted")
-        # one lookup for each reference: a set of every target, made again for each file, cost
-        # the number of targets times the number of files
-        if any(reference not in target_by_name for reference in references):
-            _fail(f"{label}.target_refs", "references an unknown target")
-        if expected_target and expected_target not in references:
-            _fail(f"{label}.target_refs", "must include the original target")
-        _datetime(item["first_seen"], f"{label}.first_seen")
-        _integer(item["size"], f"{label}.size", minimum=0)
-        _number(item["mtime"], f"{label}.mtime")
-        for field in ("caption", "alt_text"):
-            if field in item:
-                _string(item[field], f"{label}.{field}")
-        source = _source(item["source"], f"{label}.source")
-        if source != {"path": path, "sha256": digest}:
-            _fail(f"{label}.source", "must match the evidence path and hash")
-        output = _object(item["output"], f"{label}.output", {"copied", "reason"}, {"path"})
-        if not isinstance(output["copied"], bool):
-            _fail(f"{label}.output.copied", "must be boolean")
-        reason = output["reason"]
-        if not isinstance(reason, str):
-            _fail(f"{label}.output.reason", "must be a string")
-        if output["copied"]:
-            if reason not in {"default-include", "selection-include"}:
-                _fail(f"{label}.output.reason", "is invalid for copied evidence")
-            if output.get("path", _MISSING) == _MISSING:
-                _fail(f"{label}.output.path", "is required for copied evidence")
-            if _path(output["path"], f"{label}.output.path") != "evidence/" + path:
-                _fail(f"{label}.output.path", "must match the evidence path")
-            if output["path"] in output_paths:
-                _fail(f"{label}.output.path", "is duplicated")
-            output_paths.add(output["path"])
-        else:
-            if reason not in {*DEFAULT_OMITTED.values(), "selection-exclude"}:
-                _fail(f"{label}.output.reason", "is invalid for omitted evidence")
-            if "path" in output:
-                _fail(f"{label}.output.path", "must be absent for omitted evidence")
-        if not isinstance(reason, str):
-            _fail(f"{label}.output.reason", "must be a string")
-        if reason.startswith("selection-") and "selection" not in provenance:
-            _fail(f"{label}.output.reason", "requires selection provenance")
-        if identifier in evidence_by_id or path in evidence_paths:
+        _check_evidence_item(item, label, box, target_by_name, output_paths, selected=selected)
+        if item["id"] in evidence_by_id or item["path"] in evidence_paths:
             _fail(label, "duplicates an evidence ID or path")
-        evidence_by_id[identifier] = item
-        evidence_paths.add(path)
+        evidence_by_id[item["id"]] = item
+        evidence_paths.add(item["path"])
     if [item["path"] for item in evidence] != sorted(evidence_paths):
         _fail("model.evidence", "must be sorted by path")
+    return evidence_by_id
 
-    expected_timeline = [
+
+def _source_events(flags: list[dict], targets: list[dict], evidence: list[dict]) -> list[dict]:
+    # made here again, not taken from the builder, so a fault in one shows against the other
+    events = [
         {"at": flag["at"], "kind": "flag_recorded", "flag": flag["name"], "source": flag["source"]}
         for flag in flags
     ]
-    expected_timeline.extend(
+    events.extend(
         {"at": target["added"], "kind": "target_added", "target": target["name"], "source": target["source"]}
         for target in targets
     )
-    expected_timeline.extend(
+    events.extend(
         {"at": item["first_seen"], "kind": "file_first_seen", "evidence_id": item["id"], "source": item["source"]}
         for item in evidence
     )
-    expected_timeline.sort(key=_event_key)
-    timeline = model["timeline"]
+    events.sort(key=_event_key)
+    return events
+
+
+def _check_timeline(timeline, known: dict[str, dict[str, dict]], expected: list[dict]) -> None:
+    """known holds, for each kind of event, what its reference may name."""
     if not isinstance(timeline, list):
         _fail("model.timeline", "must be an array")
-    allowed = {
-        "target_added": {"at", "kind", "target", "source"},
-        "flag_recorded": {"at", "kind", "flag", "source"},
-        "file_first_seen": {"at", "kind", "evidence_id", "source"},
-    }
     for index, event in enumerate(timeline):
         label = f"model.timeline[{index}]"
         if (
             not isinstance(event, dict)
             or not isinstance(event.get("kind"), str)
-            or event.get("kind") not in allowed
+            or event.get("kind") not in _EVENT_REFERENCE
         ):
             _fail(label, "has an unknown timeline variant")
         kind = event["kind"]
-        _object(event, label, allowed[kind])
+        reference_field = _EVENT_REFERENCE[kind]
+        _object(event, label, {"at", "kind", reference_field, "source"})
         _datetime(event["at"], f"{label}.at")
-        reference_field = {"target_added": "target", "flag_recorded": "flag", "file_first_seen": "evidence_id"}[kind]
         _string(event[reference_field], f"{label}.{reference_field}")
         _source(event["source"], f"{label}.source")
-        reference_exists = (
-            event[reference_field] in target_by_name
-            if kind == "target_added"
-            else event[reference_field] in flag_by_name
-            if kind == "flag_recorded"
-            else event[reference_field] in evidence_by_id
-        )
-        if not reference_exists:
+        if event[reference_field] not in known[kind]:
             _fail(f"{label}.{reference_field}", "is a dangling reference")
-    if timeline != expected_timeline:
+    if timeline != expected:
         _fail("model.timeline", "must contain exactly the canonically ordered source events")
 
-    held_back = model["held_back"]
+
+def _check_held_back(held_back) -> None:
     if not isinstance(held_back, list):
         _fail("model.held_back", "must be an array")
     for index, group in enumerate(held_back):
@@ -357,7 +357,10 @@ def validate_model(model: dict) -> dict:
     paths = [group["path"] for group in held_back]
     if paths != sorted(set(paths)):
         _fail("model.held_back", "must be sorted by path without duplicates")
-    other = _strings(model["other"], "model.other", nonempty=True)
+
+
+def _check_other(other, target_by_name: dict[str, dict]) -> None:
+    _strings(other, "model.other", nonempty=True)
     for index, path in enumerate(other):
         label = f"model.other[{index}]"
         # other holds any listed name inside the box, odd ones too; only the classified ones are wrong here
@@ -374,14 +377,49 @@ def validate_model(model: dict) -> dict:
     if other != sorted(other):
         _fail("model.other", "must be sorted")
 
+
+def _check_notes(notes) -> None:
+    _object(notes, "model.notes", {"source", "report_path", "size"})
+    _integer(notes["size"], "model.notes.size", minimum=0)
+    source = _source(notes["source"], "model.notes.source")
+    if source["path"] != "notes.md":
+        _fail("model.notes.source.path", "must be 'notes.md'")
+    if notes["report_path"] != "evidence/notes.md":
+        _fail("model.notes.report_path", "must be 'evidence/notes.md'")
+
+
+def validate_model(model: dict) -> dict:
+    """Validate schema 1 structure, canonical ordering, and all internal references."""
+    _object(
+        model,
+        "model",
+        {
+            "schema_version", "profile", "status", "box", "source", "flags", "targets", "timeline",
+            "evidence", "findings", "held_back", "other",
+        },  # fmt: skip
+        {"notes"},
+    )
+    if _integer(model["schema_version"], "model.schema_version") != 1:
+        _fail("model.schema_version", "must be 1")
+    if model["profile"] != "private-technical" or not isinstance(model["profile"], str):
+        _fail("model.profile", "must be 'private-technical'")
+    if model["status"] != "draft" or not isinstance(model["status"], str):
+        _fail("model.status", "must be 'draft'")
+
+    box = _check_box(model["box"])
+    _check_provenance(model["source"])
+    flags = _check_flags(model["flags"], box["source"])
+    targets = _check_targets(model["targets"], box)
+    evidence = _check_evidence(model["evidence"], box, targets, selected="selection" in model["source"])
+    _check_timeline(
+        model["timeline"],
+        {"flag_recorded": flags, "target_added": targets, "file_first_seen": evidence},
+        _source_events(model["flags"], model["targets"], model["evidence"]),
+    )
+    _check_held_back(model["held_back"])
+    _check_other(model["other"], targets)
     if not isinstance(model["findings"], list) or model["findings"]:
         _fail("model.findings", "must be an empty array in schema version 1")
     if "notes" in model:
-        notes = _object(model["notes"], "model.notes", {"source", "report_path", "size"})
-        _integer(notes["size"], "model.notes.size", minimum=0)
-        source = _source(notes["source"], "model.notes.source")
-        if source["path"] != "notes.md":
-            _fail("model.notes.source.path", "must be 'notes.md'")
-        if notes["report_path"] != "evidence/notes.md":
-            _fail("model.notes.report_path", "must be 'evidence/notes.md'")
+        _check_notes(model["notes"])
     return model

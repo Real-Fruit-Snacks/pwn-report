@@ -18,6 +18,7 @@ import unicodedata
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
+from typing import NamedTuple
 
 SCHEMA_VERSION = 1
 MAX_ENTRIES = 300_000
@@ -482,18 +483,232 @@ def _selection_rules(data: dict) -> dict[str, dict]:
     return rules
 
 
+class _Sorted(NamedTuple):
+    """The files the manifest lists, by what the report does with them."""
+
+    target_paths: list[str]
+    evidence_rows: list[tuple[str, dict, tuple[str, str]]]
+    held_counts: dict[str, int]
+    other: list[str]
+
+
+def _read_selection(selection: Path) -> tuple[dict[str, dict], dict]:
+    selection_bytes = _external_bytes(selection, MAX_SMALL_TOML_BYTES, "selection")
+    selection_data = _toml(selection_bytes, "selection")
+    selection_rules = _selection_rules(selection_data)
+    name = _text(selection.name, "selection filename")
+    if name in {".", ".."} or "/" in name or "\\" in name or has_unsafe_character(name):
+        raise ReportError("selection filename is not portable")
+    return selection_rules, {"name": name, "sha256": _sha(selection_bytes)}
+
+
+def _records(manifest: dict, root: str, members: dict[str, tarfile.TarInfo]) -> dict[str, dict]:
+    """The manifest's rows by path, each one a file in the archive with the size listed."""
+    raw_rows = manifest.get("file", [])
+    if not isinstance(raw_rows, list):
+        raise ReportError("manifest.toml file must be a list")
+    records = {}
+    for index, row in enumerate(raw_rows):
+        record = _record(row, f"manifest.toml file[{index}]")
+        path = record["path"]
+        group = held_back_group(path) or _held_back_prefix(path)
+        named = f"a file in {group}" if group else path
+        if path in records:
+            raise ReportError(f"{named} is listed twice in manifest.toml")
+        archived = members.get(f"{root}/{path}")
+        if archived is None or not archived.isreg():
+            raise ReportError(f"{named} is missing from the archive")
+        if archived.size != record["size"]:
+            raise ReportError(f"{named} size differs from manifest.toml")
+        records[path] = record
+    return records
+
+
+def _box_facts(manifest: dict, box_data: dict) -> dict:
+    """The box's own facts from box.toml, which the manifest must repeat."""
+    manifest_box = manifest.get("box")
+    if not isinstance(manifest_box, dict):
+        raise ReportError("manifest.toml box must be a table")
+    box = {}
+    for field in ("id", "name", "platform", "os", "difficulty", "status"):
+        box[field] = _text(box_data.get(field), f"box.toml {field}", empty=field in MAY_BE_EMPTY)
+    box["started"] = _time(box_data.get("started"), "box.toml started")
+    if "finished" in box_data:
+        box["finished"] = _time(box_data["finished"], "box.toml finished")
+    for field in ("id", "name", "platform", "os", "difficulty", "started", "finished"):
+        if (field in manifest_box) != (field in box_data) or (
+            field in box_data and manifest_box[field] != box_data[field]
+        ):
+            raise ReportError(f"manifest.toml box {field} differs from box.toml")
+    for field in ("id", "name", "platform", "os", "difficulty"):
+        _text(manifest_box.get(field), f"manifest.toml box {field}", empty=field in MAY_BE_EMPTY)
+    return box
+
+
+def _sort_records(records: dict[str, dict]) -> _Sorted:
+    """Every listed file is one of: held back, a target's target.toml, evidence, metadata, other."""
+    target_paths = []
+    evidence_rows = []
+    held_counts: dict[str, int] = {}
+    other = []
+    # the targets the box has: a folder under targets/ without its target.toml is not one
+    target_names = {
+        PurePosixPath(path).parts[1] for path in records if is_portable(path) and is_target_toml(path)
+    }
+    for path, record in records.items():
+        group = held_back_group(path)
+        if group is not None:
+            # counted from the manifest alone: never hashed, read or copied
+            held_counts[group] = held_counts.get(group, 0) + 1
+            continue
+        if not is_portable(path):
+            # a backslash or a control character: listed by name, never read
+            other.append(path)
+            continue
+        if is_target_toml(path):
+            if record["target"] != PurePosixPath(path).parts[1]:
+                raise ReportError(f"{path} target differs from its path")
+            target_paths.append(path)
+            continue
+        location = _evidence_location(path)
+        if location is not None and location[0] and location[0] not in target_names:
+            other.append(path)
+            continue
+        if location is not None:
+            target, _ = location
+            if record["target"] != target:
+                raise ReportError(f"{path} target differs from its path")
+            evidence_rows.append((path, record, location))
+        elif path not in METADATA:
+            other.append(path)
+    return _Sorted(target_paths, evidence_rows, held_counts, other)
+
+
+def _check_selected(selection_rules: dict[str, dict], evidence_paths: set[str]) -> None:
+    for path in selection_rules:
+        if held_back_group(path) is not None:
+            raise ReportError(f"selection names {path}, which is held back: {HELD_BACK_MESSAGE}")
+        if path not in evidence_paths:
+            raise ReportError(f"selection references unknown, unlisted, or unsupported evidence: {path}")
+
+
+def _hash_used(
+    tar: tarfile.TarFile,
+    used: dict[str, tarfile.TarInfo],
+    records: dict[str, dict],
+    target_paths: list[str],
+    box: dict,
+    hashes: dict[str, str],
+) -> list[dict]:
+    """Hash every file the report uses into hashes, hold each to the manifest, and give the targets."""
+    # archive order: a .tar.gz read backwards decompresses again from its start
+    targets = []
+    is_target = set(target_paths)
+    for path in sorted(used, key=lambda name: used[name].offset_data):
+        target_bytes = None
+        if path in is_target:
+            # read in this pass, in archive order, and parsed once checked, keeping only its
+            # record: a pass of its own went back to the first target's, and keeping every
+            # one's bytes to the end cost up to a MiB a target
+            target_bytes = _member_bytes(tar, used[path], MAX_SMALL_TOML_BYTES, path)
+            hashes[path] = _sha(target_bytes)
+        elif path not in hashes:
+            hashes[path] = _member_sha(tar, used[path], path)
+        if path in records and hashes[path] != records[path]["sha256"]:
+            raise ReportError(f"{path} checksum differs from manifest.toml")
+        if target_bytes is not None:
+            targets.append(_target(path, target_bytes, hashes[path], box))
+    return targets
+
+
+def _flags(box_data: dict, box_source: dict) -> list[dict]:
+    raw_flags = box_data.get("flags", {})
+    if not isinstance(raw_flags, dict):
+        raise ReportError("box.toml flags must be a table")
+    flags = []
+    for name in sorted(raw_flags):
+        flag = raw_flags[name]
+        if not isinstance(flag, dict):
+            raise ReportError(f"box.toml flag {name!r} must be a table")
+        flags.append(
+            {
+                "name": _text(name, "flag name"),
+                "value": _text(flag.get("value"), f"flag {name} value", empty=True),
+                "at": _time(flag.get("at"), f"flag {name} at").isoformat(),
+                "source": box_source,
+            }
+        )
+    return flags
+
+
+def _check_targets(targets: list[dict], selection_rules: dict[str, dict]) -> None:
+    if len({target["name"] for target in targets}) != len(targets):
+        raise ReportError("target names are duplicated")
+    target_names = {target["name"] for target in targets}
+    for rule in selection_rules.values():
+        unknown = set(rule.get("target_refs", [])) - target_names
+        if unknown:
+            raise ReportError(f"selection references unknown targets: {', '.join(sorted(unknown))}")
+
+
+def _evidence_item(box_id: str, path: str, record: dict, location: tuple[str, str], rule: dict, digest: str) -> dict:
+    target, evidence_kind = location
+    if "include" in rule:
+        copied = rule["include"]
+        reason = "selection-include" if copied else "selection-exclude"
+    else:
+        copied = evidence_kind in COPIED_BY_DEFAULT
+        reason = "default-include" if copied else DEFAULT_OMITTED[evidence_kind]
+    output = {"copied": copied, "reason": reason}
+    if copied:
+        output["path"] = "evidence/" + path
+    item = {
+        "id": _evidence_id(box_id, path, digest),
+        "path": path,
+        "target": target,
+        "target_refs": sorted(set(([target] if target else []) + rule.get("target_refs", []))),
+        "first_seen": record["first_seen"].isoformat(),
+        "size": record["size"],
+        "mtime": record["mtime"],
+        "sha256": digest,
+        "kind": evidence_kind,
+        "output": output,
+        "source": _source(path, digest),
+    }
+    for field in ("caption", "alt_text"):
+        if field in rule:
+            item[field] = rule[field]
+    return item
+
+
+def _timeline(flags: list[dict], targets: list[dict], evidence: list[dict]) -> list[dict]:
+    timeline = [
+        {"at": flag["at"], "kind": "flag_recorded", "flag": flag["name"], "source": flag["source"]}
+        for flag in flags
+    ]
+    timeline.extend(
+        {"at": target["added"], "kind": "target_added", "target": target["name"], "source": target["source"]}
+        for target in targets
+    )
+    timeline.extend(
+        {
+            "at": item["first_seen"],
+            "kind": "file_first_seen",
+            "evidence_id": item["id"],
+            "source": item["source"],
+        }
+        for item in evidence
+    )
+    timeline.sort(key=_event_key)
+    return timeline
+
+
 def _build_model(archive: Path, selection: Path | None) -> dict:
     archive_digest = _file_sha(archive)
     selection_rules = {}
     selection_source = None
     if selection is not None:
-        selection_bytes = _external_bytes(selection, MAX_SMALL_TOML_BYTES, "selection")
-        selection_data = _toml(selection_bytes, "selection")
-        selection_rules = _selection_rules(selection_data)
-        name = _text(selection.name, "selection filename")
-        if name in {".", ".."} or "/" in name or "\\" in name or has_unsafe_character(name):
-            raise ReportError("selection filename is not portable")
-        selection_source = {"name": name, "sha256": _sha(selection_bytes)}
+        selection_rules, selection_source = _read_selection(selection)
     with _open(archive) as tar:
         root, members = _members(tar)
 
@@ -518,194 +733,36 @@ def _build_model(archive: Path, selection: Path | None) -> dict:
         _schema(box_data.get("schema"), "box.toml schema")
         hashes = {"manifest.toml": _sha(manifest_bytes), "box.toml": _sha(box_bytes)}
 
-        raw_rows = manifest.get("file", [])
-        if not isinstance(raw_rows, list):
-            raise ReportError("manifest.toml file must be a list")
-        records = {}
-        for index, row in enumerate(raw_rows):
-            record = _record(row, f"manifest.toml file[{index}]")
-            path = record["path"]
-            group = held_back_group(path) or _held_back_prefix(path)
-            named = f"a file in {group}" if group else path
-            if path in records:
-                raise ReportError(f"{named} is listed twice in manifest.toml")
-            archived = members.get(f"{root}/{path}")
-            if archived is None or not archived.isreg():
-                raise ReportError(f"{named} is missing from the archive")
-            if archived.size != record["size"]:
-                raise ReportError(f"{named} size differs from manifest.toml")
-            records[path] = record
+        records = _records(manifest, root, members)
         # the box's own facts are used, so they are checked like any file the report uses
         if "box.toml" not in records:
             raise ReportError("box.toml is not listed in manifest.toml")
+        box = _box_facts(manifest, box_data)
 
-        manifest_box = manifest.get("box")
-        if not isinstance(manifest_box, dict):
-            raise ReportError("manifest.toml box must be a table")
-        box = {}
-        for field in ("id", "name", "platform", "os", "difficulty", "status"):
-            box[field] = _text(box_data.get(field), f"box.toml {field}", empty=field in MAY_BE_EMPTY)
-        box["started"] = _time(box_data.get("started"), "box.toml started")
-        if "finished" in box_data:
-            box["finished"] = _time(box_data["finished"], "box.toml finished")
-        for field in ("id", "name", "platform", "os", "difficulty", "started", "finished"):
-            if (field in manifest_box) != (field in box_data) or (
-                field in box_data and manifest_box[field] != box_data[field]
-            ):
-                raise ReportError(f"manifest.toml box {field} differs from box.toml")
-        for field in ("id", "name", "platform", "os", "difficulty"):
-            _text(manifest_box.get(field), f"manifest.toml box {field}", empty=field in MAY_BE_EMPTY)
-
-        used = {"box.toml"}
-        target_paths = []
-        evidence_rows = []
-        held_counts: dict[str, int] = {}
-        other = []
-        # the targets the box has: a folder under targets/ without its target.toml is not one
-        target_names = {
-            PurePosixPath(path).parts[1] for path in records if is_portable(path) and is_target_toml(path)
-        }
-        # every listed file is one of: held back, a target's target.toml, evidence, metadata, other
-        for path, record in records.items():
-            group = held_back_group(path)
-            if group is not None:
-                # counted from the manifest alone: never hashed, read or copied
-                held_counts[group] = held_counts.get(group, 0) + 1
-                continue
-            if not is_portable(path):
-                # a backslash or a control character: listed by name, never read
-                other.append(path)
-                continue
-            if is_target_toml(path):
-                if record["target"] != PurePosixPath(path).parts[1]:
-                    raise ReportError(f"{path} target differs from its path")
-                target_paths.append(path)
-                used.add(path)
-                continue
-            location = _evidence_location(path)
-            if location is not None and location[0] and location[0] not in target_names:
-                other.append(path)
-                continue
-            if location is not None:
-                target, _ = location
-                if record["target"] != target:
-                    raise ReportError(f"{path} target differs from its path")
-                evidence_rows.append((path, record, location))
-                used.add(path)
-            elif path not in METADATA:
-                other.append(path)
-        evidence_paths = {path for path, _, _ in evidence_rows}
-        for path in selection_rules:
-            if held_back_group(path) is not None:
-                raise ReportError(f"selection names {path}, which is held back: {HELD_BACK_MESSAGE}")
-            if path not in evidence_paths:
-                raise ReportError(f"selection references unknown, unlisted, or unsupported evidence: {path}")
-        if "notes.md" in records:
-            used.add("notes.md")
-        if "manifest.toml" in records:
-            used.add("manifest.toml")
+        listed = _sort_records(records)
+        evidence_paths = {path for path, _, _ in listed.evidence_rows}
+        _check_selected(selection_rules, evidence_paths)
 
         # from the manifest's sizes, which the members have: refused before any is read
-        if sum(records[path]["size"] for path in target_paths) > MAX_TARGETS_BYTES:
+        if sum(records[path]["size"] for path in listed.target_paths) > MAX_TARGETS_BYTES:
             raise ReportError(f"the target.toml files together exceed {MAX_TARGETS_BYTES} bytes")
 
-        # archive order: a .tar.gz read backwards decompresses again from its start
-        targets = []
-        is_target = set(target_paths)
-        for path in sorted(used, key=lambda name: member(name).offset_data):
-            target_bytes = None
-            if path in is_target:
-                # read in this pass, in archive order, and parsed once checked, keeping only its
-                # record: a pass of its own went back to the first target's, and keeping every
-                # one's bytes to the end cost up to a MiB a target
-                target_bytes = _member_bytes(tar, member(path), MAX_SMALL_TOML_BYTES, path)
-                hashes[path] = _sha(target_bytes)
-            elif path not in hashes:
-                hashes[path] = _member_sha(tar, member(path), path)
-            if path in records and hashes[path] != records[path]["sha256"]:
-                raise ReportError(f"{path} checksum differs from manifest.toml")
-            if target_bytes is not None:
-                targets.append(_target(path, target_bytes, hashes[path], box))
+        metadata = {path for path in ("notes.md", "manifest.toml") if path in records}
+        used = {path: member(path) for path in {"box.toml", *listed.target_paths, *evidence_paths, *metadata}}
+        targets = _hash_used(tar, used, records, listed.target_paths, box, hashes)
 
         box_source = _source("box.toml", hashes["box.toml"])
         box_model = {field: value.isoformat() if isinstance(value, datetime) else value for field, value in box.items()}
         box_model["source"] = box_source
-
-        raw_flags = box_data.get("flags", {})
-        if not isinstance(raw_flags, dict):
-            raise ReportError("box.toml flags must be a table")
-        flags = []
-        for name in sorted(raw_flags):
-            flag = raw_flags[name]
-            if not isinstance(flag, dict):
-                raise ReportError(f"box.toml flag {name!r} must be a table")
-            flags.append(
-                {
-                    "name": _text(name, "flag name"),
-                    "value": _text(flag.get("value"), f"flag {name} value", empty=True),
-                    "at": _time(flag.get("at"), f"flag {name} at").isoformat(),
-                    "source": box_source,
-                }
-            )
+        flags = _flags(box_data, box_source)
 
         targets.sort(key=lambda target: target["name"])
-        if len({target["name"] for target in targets}) != len(targets):
-            raise ReportError("target names are duplicated")
-        target_names = {target["name"] for target in targets}
-        for rule in selection_rules.values():
-            unknown = set(rule.get("target_refs", [])) - target_names
-            if unknown:
-                raise ReportError(f"selection references unknown targets: {', '.join(sorted(unknown))}")
-
-        evidence = []
-        for path, record, (target, evidence_kind) in evidence_rows:
-            rule = selection_rules.get(path, {})
-            if "include" in rule:
-                copied = rule["include"]
-                reason = "selection-include" if copied else "selection-exclude"
-            else:
-                copied = evidence_kind in COPIED_BY_DEFAULT
-                reason = "default-include" if copied else DEFAULT_OMITTED[evidence_kind]
-            output = {"copied": copied, "reason": reason}
-            if copied:
-                output["path"] = "evidence/" + path
-            item = {
-                "id": _evidence_id(box["id"], path, hashes[path]),
-                "path": path,
-                "target": target,
-                "target_refs": sorted(set(([target] if target else []) + rule.get("target_refs", []))),
-                "first_seen": record["first_seen"].isoformat(),
-                "size": record["size"],
-                "mtime": record["mtime"],
-                "sha256": hashes[path],
-                "kind": evidence_kind,
-                "output": output,
-                "source": _source(path, hashes[path]),
-            }
-            for field in ("caption", "alt_text"):
-                if field in rule:
-                    item[field] = rule[field]
-            evidence.append(item)
-        evidence.sort(key=lambda item: item["path"])
-
-        timeline = [
-            {"at": flag["at"], "kind": "flag_recorded", "flag": flag["name"], "source": flag["source"]}
-            for flag in flags
+        _check_targets(targets, selection_rules)
+        evidence = [
+            _evidence_item(box["id"], path, record, location, selection_rules.get(path, {}), hashes[path])
+            for path, record, location in listed.evidence_rows
         ]
-        timeline.extend(
-            {"at": target["added"], "kind": "target_added", "target": target["name"], "source": target["source"]}
-            for target in targets
-        )
-        timeline.extend(
-            {
-                "at": item["first_seen"],
-                "kind": "file_first_seen",
-                "evidence_id": item["id"],
-                "source": item["source"],
-            }
-            for item in evidence
-        )
-        timeline.sort(key=_event_key)
+        evidence.sort(key=lambda item: item["path"])
 
         model = {
             "schema_version": SCHEMA_VERSION,
@@ -718,11 +775,11 @@ def _build_model(archive: Path, selection: Path | None) -> dict:
             },
             "flags": flags,
             "targets": targets,
-            "timeline": timeline,
+            "timeline": _timeline(flags, targets, evidence),
             "evidence": evidence,
             "findings": [],
-            "held_back": [{"path": group, "files": held_counts[group]} for group in sorted(held_counts)],
-            "other": sorted(other),
+            "held_back": [{"path": group, "files": listed.held_counts[group]} for group in sorted(listed.held_counts)],
+            "other": sorted(listed.other),
         }
         if "notes.md" in records:
             model["notes"] = {
