@@ -7,7 +7,7 @@ The document with the folded corner belongs to Pwn Report. The orange check repr
 ## Artwork
 
 - `docs/icon.svg` is the 64-unit source drawing. From the checkout root, regenerate the icon family with `python ../rfs-brand/tools/make-app-icon.py --svg docs/icon.svg --out docs --favicon-pngs` using the RFS v3.1.2 tools.
-- The two `docs/assets/cover-*.svg` files are the master drawings. Each contains outlined lettering and a separate illustration. They supply the README and the landscape at the top of the site. Motion finishes once and respects reduced motion.
+- The two `docs/assets/cover-*.svg` files are the master drawings. Each contains outlined lettering and a separate illustration. They supply the README and the landscape at the top of the site. Motion finishes once and respects reduced motion. Their path data is kept in svgo's short form, rounded to two decimals; the page loads them, so do the same after a redraw and compare the two pictures.
 - Use the 1200 × 560 cover PNGs where vector images are unavailable. The 1280 × 640 social crops leave room for link preview trimming. The dark crop is the GitHub preview.
 - `docs/art/make-panel.py` makes the two compact 820 × 328 illustrations for previews up to 640 CSS pixels wide. It reads the SVG masters and needs only the standard library.
 
