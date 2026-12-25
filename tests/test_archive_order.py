@@ -132,7 +132,7 @@ def test_building_the_model_decompresses_the_archive_twice_at_most(tmp_path, mon
     import gzip
     import hashlib
 
-    from fixtures import BOX_ID, NOW, _target_toml, _toml_value, add_members
+    from fixtures import NOW, _target_toml, add_members
 
     base = make_archive(tmp_path / "base.tar.gz", full=True)
     members = {path: data for path, data in base.members.items() if path != "manifest.toml"}

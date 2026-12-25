@@ -333,7 +333,7 @@ def test_the_timeline_names_files_by_path_alone(tmp_path):
 
 
 
-@pytest.mark.parametrize("odd", ["dir/name\nwith a break.txt", "dir/esc\x1b[31m.txt", "dir/rtl‮.txt"])
+@pytest.mark.parametrize("odd", ["dir/name\nwith a break.txt", "dir/esc\x1b[31m.txt", "dir/rtl\u202e.txt"])
 def test_the_fail_line_is_one_line_with_no_control_or_format_character(tmp_path, capsys, odd):
     # a listed file missing from the archive fails naming its path as listed; a crafted name must
     # not break the line in two or reach the terminal as an escape, since pwn-broker prints it
@@ -344,7 +344,7 @@ def test_the_fail_line_is_one_line_with_no_control_or_format_character(tmp_path,
     assert cli.main(["build", str(bad)]) == 1
     err = capsys.readouterr().err
     assert err.startswith("fail  ") and err.count("\n") == 1 and err.endswith("\n")
-    assert "\x1b" not in err and "‮" not in err and "?" in err
+    assert "\x1b" not in err and "\u202e" not in err and "?" in err
 
 
 
@@ -698,7 +698,7 @@ def test_a_stop_just_after_the_rename_still_reports_the_report(tmp_path, capsys,
     real = pathlib.Path.rename
 
     def renamed(self, target):
-        result = real(self, target)
+        real(self, target)
         raise KeyboardInterrupt  # the stop lands once the report is in place
 
     monkeypatch.setattr(pathlib.Path, "rename", renamed)

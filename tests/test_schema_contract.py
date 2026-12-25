@@ -4,13 +4,12 @@ from __future__ import annotations
 
 import math
 from copy import deepcopy
-from dataclasses import replace
 
 import pytest
 
 from pwn_report import ReportError, build_model, validate_model
 
-from fixtures import canonical_json, make_archive, manifest_bytes, sha256, write_archive
+from fixtures import canonical_json, make_archive, manifest_bytes, write_archive
 
 SCAN = "targets/dc01/scans/nmap.txt"
 LOOT = "targets/dc01/loot/SAM.bak"

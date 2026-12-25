@@ -14,7 +14,7 @@ python -m venv .venv
 .venv/bin/python -m pytest -q -W error
 ```
 
-The suite blocks the network in every test and uses only synthetic archives with canary values. Never add real box data to it. The tests that read `report.md` back as a Markdown viewer would use markdown-it-py, which `.[dev]` installs, and skip without it.
+The suite blocks the network in every test and uses only synthetic archives with canary values. Never add real box data to it. The tests that read `report.md` back as a Markdown viewer would use markdown-it-py, which `.[dev]` installs, and skip without it. CI also runs `ruff check .` with the rules in `pyproject.toml`, which look for faults, not style; `uvx ruff@0.17.8 check .` runs the same version.
 
 The archive compatibility tests use fixtures from a pinned writer in CI. They skip when that extra checkout is absent. The standalone suite, site checks and sample generator work from this repository alone.
 

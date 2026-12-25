@@ -119,7 +119,7 @@ def test_shown_text_drops_terminal_escapes_and_marks_other_controls():
     assert shown_text("\x1b]0;title\x07a\x1b]8;;u\x1b\\b") == "ab"
     assert shown_text("\x1b7saved\x1b8") == "saved"
     assert shown_text("\x1bcreset") == "reset"
-    assert shown_text("a\tb\x00c‮d e\x9bf\x1b") == "a\tb?c?d?e?f?"
+    assert shown_text("a\tb\x00c\u202ed e\x9bf\x1b") == "a\tb?c?d?e?f?"
 
 
 
@@ -249,7 +249,7 @@ def test_a_timeline_file_event_links_to_its_entry(tmp_path):
 def test_hostile_values_stay_text(tmp_path):
     archive, members = _archive(
         tmp_path,
-        box={"name": HOSTILE[0] + "‮"},
+        box={"name": HOSTILE[0] + "\u202e"},
         flags={"f1": HOSTILE[1], "f2": HOSTILE[2]},
         files={"targets/dc01/scans/hostile.txt": "\n".join(HOSTILE).encode()},
         notes="\n".join(HOSTILE).encode(),
@@ -265,7 +265,7 @@ def test_hostile_values_stay_text(tmp_path):
     assert not [value for value in parsed.links() if "javascript:" in value]
     for value in HOSTILE:
         assert value in parsed.text, value
-    assert "‮" not in page.decode("utf-8")
+    assert "\u202e" not in page.decode("utf-8")
     assert [attrs["alt"] for tag, attrs in parsed.tags if tag == "img" and "proof" in attrs["src"]] == [HOSTILE[1]]
 
 
