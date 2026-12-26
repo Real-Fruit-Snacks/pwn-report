@@ -1,20 +1,30 @@
-name: Feature
-description: Something it should do and doesn't
-labels: [enhancement]
+name: Feature request
+description: Suggest an improvement to a task or workflow
+labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe one task per request. Anyone can read a public issue. Use fictional names and sample data.
+        Keep account details, passwords, keys and recovery phrases private.
   - type: textarea
     id: problem
     attributes:
-      label: The problem
-      description: What you're trying to get out of a box's archive, and what gets in the way today
+      label: What are you trying to do?
+      description: Explain where you get stuck or which step you have to repeat. Say what you want to get out of a box's archive.
+      placeholder: I often need to export several files with the same settings.
     validations:
       required: true
   - type: textarea
-    id: shape
+    id: proposal
     attributes:
-      label: What it might look like
-      description: A section of report.md, a field of report.json, a line of output. Optional.
+      label: What would a good result look like?
+      description: Give an example of the change you would like to see. It could be a section of report.md, a field of report.json or a line of output.
+      placeholder: I could select the files, choose the format once and save each copy locally.
+    validations:
+      required: true
   - type: textarea
     id: workaround
     attributes:
-      label: Current workaround
+      label: How do you handle this today?
+      description: Mention any workaround or constraint that would help us understand your use case.
