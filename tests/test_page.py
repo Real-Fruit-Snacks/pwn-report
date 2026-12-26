@@ -197,7 +197,7 @@ def test_every_file_the_page_and_its_sheet_use_is_there():
         path, _, fragment = name.partition("#")
         file, _, query = path.partition("?")
         assert (DOCS / file).is_file(), name
-        if file in {"styles.css", "script.js"}:
+        if file.endswith((".css", ".js")):
             content = (DOCS / file).read_text(encoding="utf-8").encode("utf-8")
             assert query == "v=" + hashlib.sha256(content).hexdigest()[:12], name
         if fragment:

@@ -52,7 +52,6 @@ body {
     font: 400 1rem/1.62 var(--rfs-font-sans);
     -webkit-font-smoothing: antialiased;
 }
-::selection { background: var(--rfs-primary); color: var(--rfs-on-primary); }
 :focus-visible { outline: 2px solid var(--rfs-focus); outline-offset: 3px; border-radius: 3px; }
 
 :root {
@@ -523,7 +522,6 @@ p { margin: 0 0 1rem; text-wrap: pretty; }
 
 /* ---------- this page: pwn-report ---------- */
 .is-report { container: report-page / inline-size; overflow-wrap: anywhere; }
-::selection { color: var(--rfs-on-selection); background: var(--rfs-selection); }
 .pwn-key .rfs-icon { width: min(1.25rem, 28px); height: min(1.25rem, 28px); }
 
 .is-report [hidden], .is-report [popover]:not(:popover-open), .is-report [popover]:empty { display: none; }
