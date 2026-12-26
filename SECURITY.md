@@ -6,11 +6,13 @@ The latest release only. Fixes ship as a new SemVer tag; there are no backports.
 
 ## Reporting
 
-Use GitHub's private vulnerability reporting on this repository: [report a vulnerability](https://github.com/Real-Fruit-Snacks/pwn-report/security/advisories/new), or Security → Advisories → Report a vulnerability. Don't open a public issue for anything that could write outside a report folder or put a credential into a report.
+Keep sensitive details private. Leave identifying information, logs and attachments out of public issues and pull requests. Report privately anything that could write outside a report folder or put a credential into a report.
 
-Include `pwn-report --version`, your Python version and system, and the command that shows the problem. Never attach a real archive or report: describe the archive's shape, or build a synthetic one, and use placeholder credentials and flags.
+Open the affected repository’s **Security** tab and choose [**Report a vulnerability**](https://github.com/Real-Fruit-Snacks/pwn-report/security/advisories/new) if it’s available. Otherwise, [request a private contact](https://github.com/Real-Fruit-Snacks/.github/issues/new?template=contact.yml). That request is public, so leave out the details.
 
-This is a one-person project. I read reports within a week. If it's real, the fix and the changelog entry name the problem plainly.
+Once you have a private channel, include `pwn-report --version`, your Python version and system, and the command that shows the problem. Never attach a real archive or report: describe the archive's shape, or build a synthetic one, and use placeholder credentials and flags.
+
+This is a one-person project. Expect an acknowledgement within seven days. Once the issue is confirmed, the maintainer will explain the planned fix or mitigation. The changelog entry for the fix names the problem plainly.
 
 ## What counts
 
