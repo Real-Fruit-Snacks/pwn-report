@@ -21,8 +21,9 @@ concurrency:
 
 jobs:
   lint:
-    # ruff with the rules in pyproject.toml, which look for faults, not style. Its version is
-    # fixed, so a new release's rules cannot fail a push that changed nothing.
+    # ruff with the rules in pyproject.toml, which look for faults, not style, and mypy over the
+    # package. Both versions are fixed, so a new release's rules cannot fail a push that changed
+    # nothing.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,6 +34,10 @@ jobs:
         run: |
           python -m pip install --quiet ruff==0.17.8
           ruff check .
+      - name: mypy
+        run: |
+          python -m pip install --quiet mypy==2.5.0
+          mypy
 
   test:
     # The whole suite on Linux, on every Python the package supports, warnings treated as errors.

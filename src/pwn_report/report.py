@@ -18,7 +18,7 @@ import unicodedata
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
-from typing import NamedTuple
+from typing import NamedTuple, cast
 
 SCHEMA_VERSION = 1
 MAX_ENTRIES = 300_000
@@ -108,7 +108,9 @@ class _Capped:
 @contextmanager
 def _open(archive: Path):
     with gzip.GzipFile(archive, "rb") as unzipped:
-        with tarfile.open(fileobj=_Capped(unzipped), mode="r:", copybufsize=READ_BYTES) as tar:
+        # the type stubs know neither copybufsize here nor a file object with only these methods
+        capped = _Capped(unzipped)
+        with tarfile.open(fileobj=capped, mode="r:", copybufsize=READ_BYTES) as tar:  # type: ignore[call-overload]
             yield tar
 
 
@@ -335,8 +337,10 @@ def _check_member(member: tarfile.TarInfo) -> None:
 
 
 def _members(tar: tarfile.TarFile) -> tuple[str, dict[str, tarfile.TarInfo]]:
-    by_name = {}
+    by_name: dict[str, tarfile.TarInfo] = {}
     names_bytes = 0
+    # the reader _open() gave the archive, which counts each entry's header bytes
+    reader = cast(_Capped, tar.fileobj)
     for member in tar:
         if tar.pax_headers:
             raise ReportError("archive has a global extended header")
@@ -344,9 +348,9 @@ def _members(tar: tarfile.TarFile) -> tuple[str, dict[str, tarfile.TarInfo]]:
         if member.name in by_name:
             raise ReportError(f"archive entry {_entry_label(member.name)} is duplicated")
         name_bytes = len(member.name.encode("utf-8", "surrogateescape"))
-        if tar.fileobj.entry_bytes > HEADER_ROOM + 2 * name_bytes:
+        if reader.entry_bytes > HEADER_ROOM + 2 * name_bytes:
             raise ReportError("archive entry has more header bytes than its name allows")
-        if tar.fileobj.entry_lines > HEADER_LINES + 2 * member.name.count("\n"):
+        if reader.entry_lines > HEADER_LINES + 2 * member.name.count("\n"):
             raise ReportError("archive entry has more header lines than its name allows")
         member.pax_headers = {}
         member.uname = ""
@@ -355,8 +359,8 @@ def _members(tar: tarfile.TarFile) -> tuple[str, dict[str, tarfile.TarInfo]]:
         if len(by_name) >= MAX_ENTRIES or names_bytes > MAX_NAMES_BYTES:
             raise ReportError("archive has too many entries or member-name bytes")
         by_name[member.name] = member
-        tar.fileobj.next_entry()
-    tar.fileobj.entries_read()
+        reader.next_entry()
+    reader.entries_read()
     roots = {name.split("/", 1)[0] for name in by_name}
     if len(roots) != 1:
         raise ReportError("archive must contain exactly one box root")
@@ -468,7 +472,7 @@ def _selection_rules(data: dict) -> dict[str, dict]:
         path = _relative_path(raw.get("path"), f"{label}.path")
         if path in rules:
             raise ReportError(f"selection lists {path} more than once")
-        rule = {"path": path}
+        rule: dict[str, object] = {"path": path}
         if "include" in raw:
             if not isinstance(raw["include"], bool):
                 raise ReportError(f"{label}.include must be boolean")
@@ -529,7 +533,7 @@ def _box_facts(manifest: dict, box_data: dict) -> dict:
     manifest_box = manifest.get("box")
     if not isinstance(manifest_box, dict):
         raise ReportError("manifest.toml box must be a table")
-    box = {}
+    box: dict[str, str | datetime] = {}
     for field in ("id", "name", "platform", "os", "difficulty", "status"):
         box[field] = _text(box_data.get(field), f"box.toml {field}", empty=field in MAY_BE_EMPTY)
     box["started"] = _time(box_data.get("started"), "box.toml started")
@@ -705,7 +709,7 @@ def _timeline(flags: list[dict], targets: list[dict], evidence: list[dict]) -> l
 
 def _build_model(archive: Path, selection: Path | None) -> dict:
     archive_digest = _file_sha(archive)
-    selection_rules = {}
+    selection_rules: dict[str, dict] = {}
     selection_source = None
     if selection is not None:
         selection_rules, selection_source = _read_selection(selection)
@@ -764,7 +768,7 @@ def _build_model(archive: Path, selection: Path | None) -> dict:
         ]
         evidence.sort(key=lambda item: item["path"])
 
-        model = {
+        model: dict = {
             "schema_version": SCHEMA_VERSION,
             "profile": "private-technical",
             "status": "draft",

@@ -61,6 +61,12 @@ include = [
   "pytest.ini",
 ]
 
+[tool.mypy]
+# mypy's own defaults: they check the functions that state their types
+files = ["src/pwn_report"]
+python_version = "3.11"
+warn_unused_ignores = true
+
 [tool.ruff]
 target-version = "py311"
 

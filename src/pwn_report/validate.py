@@ -6,6 +6,7 @@ import hashlib
 import math
 import re
 from datetime import datetime
+from typing import NoReturn
 
 from .report import (
     ALL_KINDS, DEFAULT_OMITTED, MAY_BE_EMPTY, METADATA, ReportError, _event_key, _evidence_location,
@@ -23,7 +24,7 @@ _EVENT_REFERENCE = {"target_added": "target", "flag_recorded": "flag", "file_fir
 _HELD_BACK_PATH = re.compile(r"^(?:creds\.toml|lists/|tooldata/|targets/[^/]+/creds/)$")
 
 
-def _fail(label: str, message: str) -> None:
+def _fail(label: str, message: str) -> NoReturn:
     raise ReportError(f"{label} {message}")
 
 
